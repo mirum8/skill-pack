@@ -47,7 +47,10 @@ Go through the **unbuilt** units one by one, with `tech-design.md` beside them. 
 2. **Is it simpler than it looks?** Apply both tests to every item and contract in it. Then look
    for structure that adds nothing: a phase that only scaffolds, a horizontal layer split from the
    slice that uses it, two small phases that fit one session, two mechanisms for one concern, test
-   infrastructure the repo's existing tests do not need.
+   infrastructure the repo's existing tests do not need. Look hardest at a **chain**: a phase whose
+   only follower is the next one, editing the same files. That is one change cut in two, and each
+   half pays a full build-and-review cycle. If the pair fits twelve items, propose `simplify` with
+   the merged phase as the change.
 3. **What is the simplest shape** that still meets every ledger entry the unit traces to?
 
 ## Code explorer

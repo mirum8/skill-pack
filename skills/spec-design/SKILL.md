@@ -236,14 +236,21 @@ with a test that hits it" is a leaf. "Add all the entities" is not.
 
 **Size each leaf to one focused session: 5–12 checklist items, roughly ≤400 lines of new code, one
 to three slices.** This is the size `/r:task-run` is built around; a deeper plan means richer
-items, not more of them. A leaf that sprawls across many subsystems gets split; one trivial edit
-gets folded into a neighbour.
+items, not more of them. A leaf that sprawls across many subsystems gets split. A leaf under five
+items is folded into the leaf it builds on or the one that builds on it, and so are two leaves that
+form a private chain over the same files and fit twelve items together: each leaf costs one full
+`/r:task-run` and one `/r:task-review`, and a split that runs nothing in parallel buys only that
+cost. `check_todo.py` reports both.
 
 **The story count sets the size, not a band you pick.** Roughly one to two leaves per story, plus
-what the stories don't cover — the first schema, the deployment, the seams between modules.
+what the stories don't cover — the first schema, the deployment, the seams between modules. **A
+`--feature` delta lands in a codebase that already has those**, so it starts at one leaf per story:
+small stories share a leaf, and a story earns a second only when the first would pass twelve items
+or the work splits into file areas that can be built in parallel.
 
 **Group leaves under `## Milestone N — <name>`.** A milestone is a coherent area of the product,
-usually 3–8 leaves. Numbering of *leaves* runs continuously across every milestone and starts at
+usually 3–8 leaves. A `--feature` plan is usually **one** milestone: it is one area by definition,
+and more appear only when the feature reaches separate parts of the product. Numbering of *leaves* runs continuously across every milestone and starts at
 1 — restarting inside a milestone makes "Phase 3" ambiguous and gets the wrong boxes ticked. Say
 in the header which milestones deliver v1.
 
@@ -584,7 +591,7 @@ checkbox, no `Owner:`, no readable `Blocks:`, a `Blocks:` naming a phase this pl
 or a tick with nothing recording what settled it.
 
 Fix everything it reports, then re-run. It catches stories with no leaf, leaves with no story,
-missing "done when", oversized leaves, numbering gaps, files referenced before they are created,
+missing "done when", oversized and thin leaves, one change cut into two leaves, numbering gaps, files referenced before they are created,
 **and the graph**: a missing `Depends on`, a cycle, a dependency on a higher-numbered leaf, a leaf
 item that defers outside its own block, two leaves sharing a file inside one wave, and a `##
 Waves` summary that has drifted from the edges. It prints the derived wave table either way. A

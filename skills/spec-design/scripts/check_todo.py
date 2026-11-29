@@ -492,7 +492,7 @@ def main():
         out("no v1 / Advanced headings")
 
     created, referenced = set(), []
-    deps, files_of, title_of, done_of, frozen_of, reworks = {}, {}, {}, {}, {}, {}
+    deps, files_of, title_of, done_of, frozen_of, reworks, open_of = {}, {}, {}, {}, {}, {}, {}
     for num, b in zip(nums, blocks):
         title = b.splitlines()[0].strip()
         frozen_of[num] = is_frozen(BUILT.search(title), b)
@@ -507,6 +507,7 @@ def main():
         # "done" is every item ticked -- the same rule /r:plan-run uses to skip a leaf, and what
         # --slice reads to decide whether a dependency has actually been built.
         open_items = re.findall(r"^\s*-\s*\[ \]\s*(.+)$", b, re.M)
+        open_of[num] = len(open_items)
         done_of[num] = bool(re.search(r"^\s*-\s*\[[xX]\]", b, re.M)) and not open_items
         d = phase_deps(b)
         if d is None:
@@ -594,6 +595,37 @@ def main():
                 if not frozen_of[r]:
                     out(f"{title_of[n]}: reworks Phase {r}, which is not built. Unbuilt work is "
                         f"re-planned in place; a rework leaf is only for code that shipped.")
+
+    # --- leaf size from below: a split that buys nothing ---------------------------
+    # The 12-item cap only ever pushes a plan toward more leaves, and every leaf is one full
+    # /r:task-run plus one /r:task-review. These two checks push back. Neither touches landed work
+    # (it cannot be merged into anything), a rework leaf (its size is the change it reworks), or a
+    # leaf whose every edge is landed work (a simplify or follow-up on built code, placed by rules
+    # of its own).
+    def foldable(n):
+        return (not frozen_of[n] and n not in reworks
+                and not (deps[n] and all(frozen_of.get(d) for d in deps[n])))
+
+    open_leaves = [n for n in nums if not frozen_of[n]]
+    for n in nums:
+        if foldable(n) and len(open_leaves) > 1 and 0 < open_of[n] < 5:
+            out(f"{title_of[n]}: {open_of[n]} checklist items — too thin for a session of its own; "
+                f"fold it into the leaf it builds on or the one that builds on it (5-12 items)")
+
+    dependents = {n: {m for m in nums if n in deps[m]} for n in nums}
+    for a in nums:
+        if not foldable(a) or len(dependents[a]) != 1:
+            continue
+        (b_,) = dependents[a]
+        if b_ not in known or not foldable(b_) or open_of[a] + open_of[b_] > 12:
+            continue
+        fa = {f for f in files_of[a] if comparable(f) and Path(f).name != todo_p.name}
+        fb = {f for f in files_of[b_] if comparable(f) and Path(f).name != todo_p.name}
+        shared = fa & fb
+        if fa and fb and 2 * len(shared) >= min(len(fa), len(fb)):
+            out(f"Phase {a} and Phase {b_} are one change cut in two: only Phase {b_} builds on "
+                f"Phase {a}, they share {', '.join(sorted(shared))}, and together they fit one "
+                f"leaf ({open_of[a] + open_of[b_]} items) — merge them")
 
     wave, cyclic = compute_waves(deps)
     if cyclic:

@@ -60,6 +60,13 @@ flowchart TD
   *Enforced by:* —
   *Tested by:* —
 
+- **SB-plan-simplify-012** — A chain of phases — one whose only follower is the next, editing the same files —
+  is grouped as one unit, and the plan reviewer proposes merging it when the pair fits twelve items:
+  each half otherwise pays a full build-and-review cycle.
+  *States it:* `skills/plan-simplify/SKILL.md`, `skills/plan-simplify/references/rubric.md`
+  *Enforced by:* `skills/spec-design/scripts/check_todo.py`
+  *Tested by:* `skills/spec-design/tests/check_todo.test.sh`
+
 - **SB-plan-simplify-006** — Each unit with a verified proposal gets one `AskUserQuestion`
   question offering Simplify, Delete or Keep, recommended first; a unit that traces to a story has no
   Delete, and what the documents themselves ask for is a question for the spec, never a removal.

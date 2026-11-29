@@ -87,7 +87,8 @@ root `CLAUDE.md` or under `docs/` — and pass it to the explorer.
 ## Step 2 — group the plan into units
 
 A **unit** is what one question is about: usually one phase; a few phases that only make sense
-together (a schema, the service on it and the endpoint over it); or a whole milestone when the
+together (a schema, the service on it and the endpoint over it), or that form a chain over the
+same files, where the question is whether they should be one phase; or a whole milestone when the
 question is whether that area is needed at all. Group by what a single decision covers — never mix
 built and unbuilt phases in one unit, since the two take different actions.
 

@@ -50,6 +50,10 @@ plan <<'EOF'
 **Depends on:** —
 **Files:** `db/V1__thing.sql` (new)
 - [ ] `V1__thing.sql` creates `thing` with a primary key on `id`
+- [ ] `ThingRepository.save` inserts a row and returns its `id`
+- [ ] `ThingRepository.find` returns the thing or empty
+- [ ] `ThingRepositoryIT` covers save, find and a missing id
+- [ ] `ThingRepositoryIT` proves `name` rejects null
 **Done when:** `mvn test -Dtest=ThingRepositoryIT` is green.
 
 ### Phase 2 — Thing API
@@ -57,6 +61,10 @@ plan <<'EOF'
 **Depends on:** Phase 1
 **Files:** `web/ThingController.java` (new)
 - [ ] `GET /things/{id}` returns `200` with the thing, `404` when absent
+- [ ] `POST /things` returns `201` with the new `id`
+- [ ] `POST /things` returns `400` when `name` is blank
+- [ ] `ThingControllerTest` covers both endpoints and each status
+- [ ] `ThingControllerTest` proves a missing id is `404`, never `500`
 **Done when:** `curl -s localhost:8080/things/1` returns the thing.
 
 ### Phase 3 — Thing metrics
@@ -64,6 +72,10 @@ plan <<'EOF'
 **Depends on:** Phase 1
 **Files:** `web/ThingMetrics.java` (new)
 - [ ] `ThingMetrics` counts writes, exposed at `/actuator/metrics`
+- [ ] `ThingMetrics` counts failed writes under its own tag
+- [ ] the counter starts at zero on boot
+- [ ] `ThingMetricsTest` asserts one write counts once
+- [ ] `ThingMetricsTest` asserts a failed write is tagged
 **Done when:** `curl -s localhost:8080/actuator/metrics` lists the counter.
 EOF
 silent "clean plan reports no problems"          "problem\(s\) in"
@@ -959,6 +971,175 @@ for n, _, slug, b in check_todo.phase_blocks(open(sys.argv[1]).read()):
 grep -qx "2 two ### Phase 2 — Two <!-- built: two -->" <<<"$got" \
   && ok "Phase 2 is paired with its own block" || bad "Phase 2 is paired with its own block" "$got"
 says "the stray heading is reported" "Phase 1a.*not a leaf heading"
+
+echo
+echo "== a thin unbuilt leaf beside another unbuilt leaf =="
+plan <<'EOF'
+### Phase 1 — Thing store
+**Implements:** Store a thing
+**Depends on:** —
+**Files:** `db/V1__thing.sql` (new) · `ThingRepository.java` (new)
+- [ ] `V1__thing.sql` creates `thing(id uuid primary key, name text not null)`
+- [ ] `ThingRepository.save` inserts a row and returns its `id`
+- [ ] `ThingRepository.find` returns the thing or empty
+- [ ] `ThingRepositoryIT` covers save, find and a missing id
+- [ ] `ThingRepositoryIT` proves `name` rejects null
+**Done when:** `mvn test -Dtest=ThingRepositoryIT` is green.
+
+### Phase 2 — Thing metrics
+**Implements:** Store a thing
+**Depends on:** Phase 1
+**Files:** `ThingMetrics.java` (new)
+- [ ] `ThingMetrics` counts writes, exposed at `/actuator/metrics`
+- [ ] `ThingMetricsTest` asserts one write counts once
+**Done when:** `curl -s localhost:8080/actuator/metrics` lists the counter.
+EOF
+says   "a 2-item leaf is reported as thin"    "Phase 2.*2 checklist items.*fold it"
+silent "a 5-item leaf is not thin"            "Phase 1.*checklist items.*fold it"
+
+echo
+echo "== thin leaves that have nothing to fold into =="
+plan <<'EOF'
+### Phase 1 — Thing store
+**Implements:** Store a thing
+**Depends on:** —
+**Files:** `db/V1__thing.sql` (new)
+- [ ] `V1__thing.sql` creates `thing`
+**Done when:** `mvn test` is green.
+EOF
+silent "a plan of one leaf is never thin"     "fold it"
+plan <<'EOF'
+### Phase 1 — Payout retry <!-- built: payout-retry -->
+**Implements:** Replay a payout safely
+**Depends on:** —
+**Files:** `PayoutRetryPolicy.java` (new) · `PayoutService.java` (new)
+- [x] `PayoutService` retries through `PayoutRetryPolicy`
+**Done when:** `mvn test` is green.
+
+### Phase 2 — Simplify payout retry handling
+**Implements:** Replay a payout safely
+**Depends on:** Phase 1
+**Files:** `PayoutRetryPolicy.java` (delete) · `PayoutService.java`
+- [ ] `PayoutService` retries through the existing `RetryTemplate` bean; `PayoutRetryPolicy` is deleted
+- [ ] `PayoutServiceTest` stays green with no change to its assertions
+**Done when:** `mvn test` is green.
+
+### Phase 3 — Approve a payout
+**Implements:** Approve a payout
+**Reworks:** Phase 1
+**Depends on:** Phase 1
+**Files:** `PayoutService.java`
+- [ ] finance approves a held payout; the author cannot
+**Done when:** `mvn test -Dtest=PayoutApprovalTest` is green.
+EOF
+silent "a built leaf is never thin"                     "Phase 1.*fold it"
+silent "a leaf on built work only is never thin"        "Phase 2.*fold it"
+silent "a rework leaf is never thin"                    "Phase 3.*fold it"
+
+echo
+echo "== one change cut in two =="
+# A reads B as its only follower and they edit the same files: two sessions, two reviews, for
+# what fits in one leaf. Merged it stays inside 12 items, so the split bought nothing.
+plan <<'EOF'
+### Phase 1 — Lanes
+**Implements:** Run phases side by side
+**Depends on:** —
+**Files:** `core/lanes.go` (new) · `core/loop.go` · `core/lanes_test.go` (new)
+- [ ] `lanes.go` holds one lane per running phase
+- [ ] `RunLoop` starts a lane for each ready phase up to `parallel.width`
+- [ ] a lane ends when its phase lands or halts
+- [ ] `lanes_test.go` runs two lanes at once with the fakes
+- [ ] `go test -race ./core/...` passes with no assertion edited
+**Done when:** `go test -race ./core/...` is green.
+
+### Phase 2 — When a lane stops
+**Implements:** Run phases side by side
+**Depends on:** Phase 1
+**Files:** `core/lanes.go` · `core/loop.go` · `core/lanes_test.go`
+- [ ] a halted lane frees its slot for the next ready phase
+- [ ] a lane stopped by the user stays stopped on resume
+- [ ] the status line names why each waiting phase waits
+- [ ] `lanes_test.go` halts one of two lanes and the other lands
+- [ ] `lanes_test.go` stops a lane and resumes the run
+**Done when:** `go test -race ./core/...` is green.
+EOF
+says "a chain over the same files that fits one leaf is reported" "Phase 1 and Phase 2.*merge"
+
+plan <<'EOF'
+### Phase 1 — Lanes
+**Implements:** Run phases side by side
+**Depends on:** —
+**Files:** `core/lanes.go` (new) · `core/loop.go` · `core/lanes_test.go` (new)
+- [ ] `lanes.go` holds one lane per running phase
+- [ ] `RunLoop` starts a lane for each ready phase up to `parallel.width`
+- [ ] a lane ends when its phase lands or halts
+- [ ] `lanes_test.go` runs two lanes at once with the fakes
+- [ ] `go test -race ./core/...` passes with no assertion edited
+**Done when:** `go test -race ./core/...` is green.
+
+### Phase 2 — When a lane stops
+**Implements:** Run phases side by side
+**Depends on:** Phase 1
+**Files:** `core/lanes.go` · `core/loop.go` · `core/lanes_test.go`
+- [ ] a halted lane frees its slot for the next ready phase
+- [ ] a lane stopped by the user stays stopped on resume
+- [ ] the status line names why each waiting phase waits
+- [ ] `lanes_test.go` halts one of two lanes and the other lands
+- [ ] `lanes_test.go` stops a lane and resumes the run
+- [ ] `lanes_test.go` resumes at the recorded width
+- [ ] `status_test.go` prints the waiting reason
+- [ ] `--dry-run` lists the lanes it would start
+**Done when:** `go test -race ./core/...` is green.
+
+### Phase 3 — The lane view
+**Implements:** See every running phase
+**Depends on:** Phase 2
+**Files:** `tui/view.go` · `tui/view_test.go`
+- [ ] the rail draws one row per busy lane
+- [ ] a row shows the phase, its step and its time
+- [ ] a lane waiting to land is marked
+- [ ] a conflict row names the clashing files
+- [ ] `view_test.go` renders two lanes at 80 columns
+**Done when:** `go test ./tui/...` is green.
+EOF
+silent "a chain that would pass 12 items is not reported"     "Phase 1 and Phase 2.*merge"
+silent "a chain over different files is not reported"         "Phase 2 and Phase 3.*merge"
+
+plan <<'EOF'
+### Phase 1 — Lanes
+**Implements:** Run phases side by side
+**Depends on:** —
+**Files:** `core/lanes.go` (new) · `core/loop.go`
+- [ ] `lanes.go` holds one lane per running phase
+- [ ] `RunLoop` starts a lane for each ready phase up to `parallel.width`
+- [ ] a lane ends when its phase lands or halts
+- [ ] `lanes_test.go` runs two lanes at once with the fakes
+- [ ] `go test -race ./core/...` passes with no assertion edited
+**Done when:** `go test -race ./core/...` is green.
+
+### Phase 2 — When a lane stops
+**Implements:** Run phases side by side
+**Depends on:** Phase 1
+**Files:** `core/lanes.go` · `core/loop.go`
+- [ ] a halted lane frees its slot for the next ready phase
+- [ ] a lane stopped by the user stays stopped on resume
+- [ ] the status line names why each waiting phase waits
+- [ ] `lanes_test.go` halts one of two lanes and the other lands
+- [ ] `lanes_test.go` stops a lane and resumes the run
+**Done when:** `go test -race ./core/...` is green.
+
+### Phase 3 — Lane stats
+**Implements:** See how parallel runs went
+**Depends on:** Phase 1
+**Files:** `core/stats.go` · `core/stats_test.go`
+- [ ] `stats.go` records lane use per run
+- [ ] `stats.go` records the speedup against a serial run
+- [ ] `stats.go` records time spent waiting to land
+- [ ] `stats_test.go` covers a run of two lanes
+- [ ] `stats_test.go` covers a run of one lane
+**Done when:** `go test ./core/...` is green.
+EOF
+silent "a leaf two others build on is not a split" "Phase 1 and Phase 2.*merge"
 
 echo
 printf '  %d passed, %d failed\n' "$pass" "$fail"

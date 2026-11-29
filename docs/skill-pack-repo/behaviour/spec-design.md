@@ -321,21 +321,27 @@ flowchart TD
 
 - **SB-spec-design-032** — A leaf is sized to one focused session: **5–12 checklist items, roughly
   ≤400 lines of new code, one to three slices** — the size `/r:task-run` is built around. A deeper
-  plan means richer items, not more of them; a leaf that sprawls across subsystems is split, and a
-  trivial edit is folded into a neighbour.
+  plan means richer items, not more of them; a leaf that sprawls across subsystems is split. An
+  unbuilt leaf under five items is folded into a neighbour, and so are two unbuilt leaves that form
+  a private chain (the second is the first's only follower) over mostly the same files and fit
+  twelve items together. Built leaves, rework leaves and leaves whose every edge is built work are
+  exempt, and a plan with one unbuilt leaf has nothing to fold into.
   *States it:* `skills/spec-design/SKILL.md`
   *Enforced by:* `skills/spec-design/scripts/check_todo.py`
-  *Tested by:* —
+  *Tested by:* `skills/spec-design/tests/check_todo.test.sh`
 
 - **SB-spec-design-033** — The **story count** sets the plan's size, not a band picked in advance:
   roughly one to two leaves per story, plus what the stories don't cover — the first schema, the
-  deployment, the seams between modules.
+  deployment, the seams between modules. A `--feature` delta starts at one leaf per story: small
+  stories share a leaf, and a story earns a second only past twelve items or for file areas that
+  can be built in parallel.
   *States it:* `skills/spec-design/SKILL.md`
   *Enforced by:* —
   *Tested by:* —
 
 - **SB-spec-design-034** — Leaves are grouped under `## Milestone N — <name>`, a coherent area of
-  the product, usually 3–8 leaves, and the header says which milestones deliver v1.
+  the product, usually 3–8 leaves, and the header says which milestones deliver v1. A `--feature`
+  plan is usually one milestone, more only when the feature reaches separate parts of the product.
   *States it:* `skills/spec-design/SKILL.md`
   *Enforced by:* —
   *Tested by:* —
