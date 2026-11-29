@@ -1142,5 +1142,42 @@ EOF
 silent "a leaf two others build on is not a split" "Phase 1 and Phase 2.*merge"
 
 echo
+echo "== story coverage reads the User stories section, not a Part heading =="
+plan <<'EOF'
+### Phase 1 — Headless steps
+**Implements:** Run a step headless
+**Depends on:** —
+**Files:** `core/headless.go` (new)
+- [ ] `headless.go` runs one step with no pane
+- [ ] the step's stream is decoded into events
+- [ ] a failed step reports its exit code
+- [ ] `headless_test.go` runs a step with the fakes
+- [ ] `headless_test.go` covers a failed step
+**Done when:** `go test ./core/...` is green.
+EOF
+cat > "$TMP/spec.html" <<'EOF'
+<h2 class="part" id="p1-h">Part 1 Problem &amp; stories</h2>
+<h2 id="problem">Problem &amp; non-goals</h2>
+<p>Runs need no terminal.</p>
+<h2 id="stories">User stories</h2>
+<h3>Run a step headless</h3>
+<h3>Answer a headless question</h3>
+<h2 id="v1">The v1 line</h2>
+<h2 class="part" id="p2-h">Part 2 Domain</h2>
+EOF
+says   "a feature doc's story with no phase is reported" "stories in the spec with no phase: Answer a headless question"
+silent "a feature doc's stories are found"               "no User stories section"
+
+cat > "$TMP/spec.html" <<'EOF'
+<h2>Overview</h2>
+<h2>Stories</h2>
+<h3>Run a step headless</h3>
+<h3>Answer a headless question</h3>
+<h2>Risks</h2>
+EOF
+says   "a plain Stories heading still counts"            "stories in the spec with no phase: Answer a headless question"
+rm -f "$TMP/spec.html"
+
+echo
 printf '  %d passed, %d failed\n' "$pass" "$fail"
 [[ $fail == 0 ]]

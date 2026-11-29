@@ -57,6 +57,7 @@ def strip(t):
 
 
 RETIRED_H3 = re.compile(r"""\bclass\s*=\s*["'][^"']*\bretired\b""", re.I)
+PART_H2 = re.compile(r"""\bclass\s*=\s*["'][^"']*\bpart\b""", re.I)
 
 
 def spec_stories(p):
@@ -70,10 +71,15 @@ def spec_stories(p):
     if not p or not p.exists():
         return None
     t = p.read_text(encoding="utf-8", errors="replace")
-    heads = [(m.start(), m.end(), strip(m.group(1)).lower()) for m in
-             re.finditer(r"<h2\b[^>]*>(.*?)</h2>", t, re.S | re.I)]
-    for i, (_, end, title) in enumerate(heads):
-        if "user stor" in title or "stories" in title:
+    heads = [(m.start(), m.end(), m.group(1), strip(m.group(2)).lower()) for m in
+             re.finditer(r"<h2\b([^>]*)>(.*?)</h2>", t, re.S | re.I)]
+    tests = [lambda a, title: re.search(r"""\bid\s*=\s*["']stories["']""", a, re.I),
+             lambda a, title: "user stor" in title,
+             lambda a, title: "stories" in title]
+    for test in tests:
+        for i, (_, end, attrs, title) in enumerate(heads):
+            if PART_H2.search(attrs) or not test(attrs, title):
+                continue
             nxt = heads[i + 1][0] if i + 1 < len(heads) else len(t)
             active, retired = [], []
             for m in re.finditer(r"<h3\b([^>]*)>(.*?)</h3>", t[end:nxt], re.S | re.I):
