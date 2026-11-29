@@ -90,6 +90,8 @@ for t in skills/spec-brainstorm/tests/check_spec.test.sh \
          skills/task-run/tests/plan_check.test.sh \
          skills/ui-prototype/tests/designmd.test.sh \
          skills/ui-prototype/tests/build-compare.test.sh \
+         skills/product-prototype/tests/check_product.test.sh \
+         skills/product-prototype/tests/build_product.test.sh \
          skills/page-serve/tests/serve.test.sh \
          skills/pack-compact/tests/behavior_tokens.test.sh; do
   if out=$(bash "$t" 2>&1); then

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repository is
 
-The source of `r`, a **skills-directory plugin** for Claude Code: 27 skills (`/r:<name>`) and the
+The source of `r`, a **skills-directory plugin** for Claude Code: 29 skills (`/r:<name>`) and the
 8 agents they dispatch. There is no application here — the "product" is prose (`SKILL.md`),
 workflow scripts, agent definitions and a hook, all loaded by Claude Code itself.
 
@@ -51,6 +51,8 @@ bash skills/plan-report/tests/milestone_scope.test.sh       # milestone scope + 
 bash skills/plan-unblock/tests/resolve_scope.test.sh        # the Resolve-first parser + the gate
 bash skills/task-run/tests/plan-ledger.test.sh              # the resume ledger: matches, claims, the lock
 bash skills/plan-run/tests/wave-simulate.test.sh            # the wave dry-merge: conflict vs could-not-run
+bash skills/product-prototype/tests/check_product.test.sh   # the prototype graph: dead links, unreachable screens
+bash skills/product-prototype/tests/build_product.test.sh   # the page: refused builds, offline, embedded data intact
 bash hooks/tests/guard.test.sh                             # workflow-guard behaviour
 bash hooks/tests/normalize-cd-paths.test.sh                # the cd rewrite + every case it declines
 bash lib/tests/stats.test.sh                               # stats sink + hook + reporter
@@ -574,7 +576,7 @@ silently**: picking a winner is a decision, and a sweep that made two files agre
 whichever direction was easier to phrase.
 
 **Skills that must never self-trigger** (`task-run`, `task-quick`, `issues-fix`, `plan-run`,
-`spec-design`, `plan-simplify`, `ui-prototype`, `page-serve`, `pack-maintain`, `diff-explain`) carry
+`spec-design`, `plan-simplify`, `ui-prototype`, `product-prototype`, `page-serve`, `pack-maintain`, `diff-explain`) carry
 `disable-model-invocation: true` in frontmatter — the enforcement, not just a sentence in the body. Most of them mutate the repo or a
 plan on a scale nobody wants arrived at by inference, so they are invoked deliberately or not at
 all. `page-serve` is the one that mutates nothing and still belongs: it opens a listening socket,

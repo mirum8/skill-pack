@@ -60,8 +60,8 @@ RETIRED_PACKED = {
 # never existed and make validate report an R-4 cut-over that has nothing to cut over from.
 # They are part of the pack all the same, which is what packed_skills() is for.
 PACK_NATIVE = frozenset({"diff-explain", "issues-draft", "pack-compact", "pack-maintain", "page-serve",
-                         "plan-report", "plan-run", "plan-simplify", "plan-unblock", "reuse-index",
-                         "task-quick", "ui-prototype"})
+                         "plan-report", "plan-run", "plan-simplify", "plan-unblock", "product-prototype",
+                         "reuse-index", "task-quick", "ui-prototype"})
 
 
 def packed_skills() -> set:

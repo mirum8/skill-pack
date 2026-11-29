@@ -138,6 +138,7 @@ else's commits lands is a job, not a gate.
 | `plan-report` | 57 | 38 | [`plan-report.md`](plan-report.md) |
 | `plan-run` | 257 | 175 | [`plan-run.md`](plan-run.md) |
 | `plan-unblock` | 70 | 44 | [`plan-unblock.md`](plan-unblock.md) |
+| `product-prototype` | 29 | 12 | [`product-prototype.md`](product-prototype.md) |
 | `reuse-index` | 53 | 25 | [`reuse-index.md`](reuse-index.md) |
 | `spec-brainstorm` | 161 | 108 | [`spec-brainstorm.md`](spec-brainstorm.md) |
 | `spec-design` | 129 | 71 | [`spec-design.md`](spec-design.md) |

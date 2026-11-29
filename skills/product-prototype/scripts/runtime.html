@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__ — prototype</title>
+<style>
+/*__TOKENS__*/
+:root {
+  --pp-ink: var(--color-on-surface, #1f2328);
+  --pp-paper: var(--color-surface, #f6f7f9);
+  --pp-card: #ffffff;
+  --pp-line: #c9ced6;
+  --pp-mute: #6b7280;
+  --pp-accent: var(--color-primary, #3d4451);
+  --pp-on-accent: var(--color-on-primary, #ffffff);
+  --pp-pin: #d9480f;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--pp-ink); background: var(--pp-paper); }
+header { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: var(--pp-card); border-bottom: 1px solid var(--pp-line); }
+header h1 { font-size: 15px; margin: 0 12px 0 0; }
+header label { color: var(--pp-mute); font-size: 12px; }
+button, select { font: inherit; padding: 4px 10px; border: 1px solid var(--pp-line); border-radius: 6px; background: var(--pp-card); color: var(--pp-ink); cursor: pointer; }
+button.on, button.primary { background: var(--pp-accent); color: var(--pp-on-accent); border-color: var(--pp-accent); }
+main { display: grid; grid-template-columns: 220px 1fr 260px; gap: 12px; padding: 12px; min-height: calc(100vh - 52px); }
+aside { background: var(--pp-card); border: 1px solid var(--pp-line); border-radius: 8px; padding: 10px; overflow: auto; }
+aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--pp-mute); margin: 4px 0 8px; }
+aside ul { list-style: none; margin: 0 0 12px; padding: 0; }
+aside li { padding: 4px 6px; border-radius: 4px; cursor: pointer; }
+aside li.current { background: var(--pp-paper); font-weight: 600; }
+#stage { background: var(--pp-card); border: 1px solid var(--pp-line); border-radius: 8px; padding: 16px; overflow: auto; position: relative; }
+#stage.pinning, #stage.pinning * { cursor: crosshair !important; }
+.pp-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 12px; padding: 0 0 10px; border-bottom: 1px dashed var(--pp-line); color: var(--pp-mute); font-size: 12px; }
+.pp-card { border: 1px dashed var(--pp-line); border-radius: 8px; padding: 16px; }
+.pp-card h3 { margin: 0 0 8px; }
+.pp-denied { border: 2px dashed var(--pp-pin); border-radius: 8px; padding: 24px; text-align: center; color: var(--pp-pin); }
+.pp-next { outline: 3px solid var(--pp-pin); outline-offset: 2px; }
+.pp-pinned { outline: 2px dotted var(--pp-pin); outline-offset: 1px; }
+.pp-toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--pp-ink); color: var(--pp-paper); padding: 8px 14px; border-radius: 6px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.pp-toast.show { opacity: .95; }
+.pp-pin-item { border-bottom: 1px solid var(--pp-line); padding: 6px 0; font-size: 13px; }
+.pp-pin-item small { color: var(--pp-mute); display: block; }
+.pp-flow { font-size: 13px; margin-bottom: 12px; }
+#stage [data-go] { cursor: pointer; }
+#stage table { border-collapse: collapse; width: 100%; }
+#stage th, #stage td { border-bottom: 1px solid var(--pp-line); padding: 6px 8px; text-align: left; }
+#stage input, #stage textarea { font: inherit; padding: 6px 8px; border: 1px solid var(--pp-line); border-radius: 6px; width: 100%; max-width: 360px; }
+svg text { font: 12px system-ui, sans-serif; fill: var(--pp-ink); }
+svg .node rect { fill: var(--pp-card); stroke: var(--pp-ink); stroke-width: 1.2; }
+svg .node.dim rect { stroke: var(--pp-line); fill: var(--pp-paper); }
+svg .node.dim text { fill: var(--pp-mute); }
+svg .node.entry rect { stroke-width: 2.4; }
+svg .node.pinned rect { stroke: var(--pp-pin); }
+svg .node { cursor: pointer; }
+svg .edge { fill: none; stroke: var(--pp-mute); stroke-width: 1.2; }
+svg .edge.dim { stroke: var(--pp-line); stroke-dasharray: 4 3; }
+svg .edge.flow { stroke: var(--pp-pin); stroke-width: 2.4; }
+@media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>__TITLE__</h1>
+  <button id="v-map">Map</button>
+  <button id="v-screen">Screen</button>
+  <label>as <select id="role"></select></label>
+  <label>flow <select id="flow"><option value="">—</option></select></label>
+  <button id="f-prev">‹</button><button id="f-next">›</button>
+  <button id="pin">Comment</button>
+  <button id="export" class="primary">Export feedback</button>
+</header>
+<main>
+  <aside id="left"></aside>
+  <section id="stage"></section>
+  <aside id="right"></aside>
+</main>
+<div class="pp-toast" id="toast"></div>
+<script type="application/json" id="pp-product">__PRODUCT__</script>
+<script type="application/json" id="pp-fragments">__FRAGMENTS__</script>
+<script type="application/json" id="pp-level">__LEVEL__</script>
+<script>
+(function () {
+  "use strict";
+  var P = JSON.parse(document.getElementById("pp-product").textContent);
+  var F = JSON.parse(document.getElementById("pp-fragments").textContent);
+  var LEVEL = JSON.parse(document.getElementById("pp-level").textContent);
+  var KEY = "prototype-comments:" + P.id;
+  var screens = {}, roles = {}, features = {};
+  P.screens.forEach(function (s) { screens[s.id] = s; });
+  P.roles.forEach(function (r) { roles[r.id] = r; });
+  (P.features || []).forEach(function (f) { features[f.id] = f; });
+  var transitions = P.transitions || [], flows = P.flows || [];
+  var S = { view: "map", role: P.roles[0].id, screen: P.roles[0].entry, state: "default", autoState: false, explicit: false, flow: null, step: 0, pinning: false };
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); };
+
+  function canSee(role, sid) { return screens[sid].roles.indexOf(role) >= 0; }
+  function tRoles(t) { return t.roles || screens[t.from].roles; }
+  function canGo(role, t) { return tRoles(t).indexOf(role) >= 0; }
+  function out(role, sid) { return transitions.filter(function (t) { return t.from === sid && canGo(role, t); }); }
+  function rows(role, entity) {
+    var all = roles[role].seesAll;
+    return (P.records || []).filter(function (r) { return r.entity === entity && (all || !r.owner || r.owner === role); });
+  }
+  function toast(msg) { var t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(function () { t.classList.remove("show"); }, 1800); }
+
+  function loadPins() { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; } }
+  function savePins(p) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) { toast("Comments cannot be saved in this browser: export them now"); } }
+  var pins = loadPins();
+
+  function go(sid, viaFlow) {
+    S.screen = sid; S.state = "default"; S.autoState = false; S.explicit = false; S.view = "screen";
+    if (!viaFlow) { S.flow = null; $("flow").value = ""; }
+    render();
+  }
+
+  function pathOf(el, root) {
+    var parts = [];
+    while (el && el !== root) {
+      var tag = el.tagName.toLowerCase(), n = 1, sib = el;
+      while ((sib = sib.previousElementSibling)) { if (sib.tagName === el.tagName) n++; }
+      parts.unshift(tag + ":nth-of-type(" + n + ")");
+      el = el.parentElement;
+    }
+    return parts.join(" > ");
+  }
+
+  function addPin(target, where, snippet) {
+    var text = window.prompt("Comment on " + where + ":");
+    if (!text) return;
+    pins.push({ id: Date.now(), view: S.view, screen: S.view === "map" ? null : S.screen, node: S.view === "map" ? where : null, role: S.role, state: S.state, target: target, snippet: snippet, text: text, at: new Date().toISOString() });
+    savePins(pins); render();
+  }
+
+  function renderMap(stage) {
+    var depth = {}, queue = [];
+    P.roles.forEach(function (r) { if (depth[r.entry] === undefined) { depth[r.entry] = 0; queue.push(r.entry); } });
+    while (queue.length) {
+      var cur = queue.shift();
+      transitions.forEach(function (t) { if (t.from === cur && depth[t.to] === undefined) { depth[t.to] = depth[cur] + 1; queue.push(t.to); } });
+    }
+    var cols = {}, pos = {}, W = 180, H = 58, GX = 80, GY = 34, maxRow = 0, maxCol = 0;
+    P.screens.forEach(function (s) {
+      var d = depth[s.id] === undefined ? 0 : depth[s.id];
+      cols[d] = (cols[d] || 0) + 1;
+      pos[s.id] = { x: 20 + d * (W + GX), y: 20 + (cols[d] - 1) * (H + GY) };
+      maxRow = Math.max(maxRow, cols[d]); maxCol = Math.max(maxCol, d);
+    });
+    var flowPairs = {};
+    if (S.flow) { var st = S.flow.steps; for (var i = 0; i + 1 < st.length; i++) flowPairs[st[i] + ">" + st[i + 1]] = true; }
+    var w = 40 + (maxCol + 1) * (W + GX), h = 40 + maxRow * (H + GY);
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + " " + h + '">' +
+      '<defs><marker id="pp-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>';
+    transitions.forEach(function (t) {
+      var a = pos[t.from], b = pos[t.to], x1, y1, x2, y2, d;
+      if (b.x > a.x) { x1 = a.x + W; y1 = a.y + H / 2; x2 = b.x; y2 = b.y + H / 2; d = "M" + x1 + "," + y1 + " C" + (x1 + GX / 2) + "," + y1 + " " + (x2 - GX / 2) + "," + y2 + " " + x2 + "," + y2; }
+      else { x1 = a.x + W / 2; y1 = a.y + H; x2 = b.x + W / 2; y2 = b.y + H; d = "M" + x1 + "," + y1 + " C" + x1 + "," + (y1 + 40) + " " + x2 + "," + (y2 + 40) + " " + x2 + "," + y2; }
+      var cls = "edge" + (canGo(S.role, t) ? "" : " dim") + (flowPairs[t.from + ">" + t.to] ? " flow" : "");
+      svg += '<path class="' + cls + '" d="' + d + '" marker-end="url(#pp-arrow)"><title>' + esc(t.label) + " (" + esc(tRoles(t).join(", ")) + ")</title></path>";
+    });
+    P.screens.forEach(function (s) {
+      var p = pos[s.id], pinned = pins.some(function (q) { return q.node === s.id; });
+      var cls = "node" + (canSee(S.role, s.id) ? "" : " dim") + (roles[S.role].entry === s.id ? " entry" : "") + (pinned ? " pinned" : "");
+      svg += '<g class="' + cls + '" data-node="' + esc(s.id) + '"><rect x="' + p.x + '" y="' + p.y + '" width="' + W + '" height="' + H + '" rx="8"/>' +
+        '<text x="' + (p.x + 10) + '" y="' + (p.y + 22) + '" font-weight="600">' + esc(s.title || s.id) + "</text>" +
+        '<text x="' + (p.x + 10) + '" y="' + (p.y + 42) + '">' + esc(s.roles.join(" · ")) + "</text></g>";
+    });
+    stage.innerHTML = '<div class="pp-bar">Screens are nodes, arrows are transitions. Dimmed: hidden from “' + esc(roles[S.role].title || S.role) + '”. Thick border: this role’s entry.</div>' + svg + "</svg>";
+    Array.prototype.forEach.call(stage.querySelectorAll("[data-node]"), function (g) {
+      g.addEventListener("click", function () {
+        var id = g.getAttribute("data-node");
+        if (S.pinning) { addPin(null, id, screens[id].title || id); return; }
+        go(id);
+      });
+    });
+  }
+
+  function fillLists(root) {
+    var empty = false;
+    Array.prototype.forEach.call(root.querySelectorAll("[data-list]"), function (el) {
+      var tpl = document.createElement("template");
+      tpl.innerHTML = el.innerHTML;
+      var data = rows(S.role, el.getAttribute("data-list"));
+      el.innerHTML = "";
+      if (!data.length) empty = true;
+      data.forEach(function (rec) {
+        var frag = tpl.content.cloneNode(true);
+        Array.prototype.forEach.call(frag.querySelectorAll("[data-field]"), function (f) { f.textContent = rec.values[f.getAttribute("data-field")] == null ? "" : rec.values[f.getAttribute("data-field")]; });
+        el.appendChild(frag);
+      });
+    });
+    return empty;
+  }
+
+  function renderScreen(stage) {
+    var s = screens[S.screen], states = s.states || ["default"];
+    var head = '<div class="pp-bar"><strong>' + esc(s.title || s.id) + "</strong> · state:";
+    states.forEach(function (st) { head += ' <button data-pp-state="' + esc(st) + '"' + (st === S.state ? ' class="on"' : "") + ">" + esc(st) + "</button>"; });
+    if (S.autoState) head += " (shown because this role has no records)";
+    head += "</div>";
+    var body = document.createElement("div");
+    body.id = "pp-body";
+    if (!canSee(S.role, s.id) || S.state === "denied") {
+      var custom = LEVEL === "L1" ? F[s.id] : "";
+      var holder = document.createElement("div"); holder.innerHTML = custom || "";
+      var block = holder.querySelector('[data-state="denied"]');
+      body.innerHTML = block ? block.outerHTML : '<div class="pp-denied"><h3>No access</h3>“' + esc(roles[S.role].title || S.role) + "” cannot open “" + esc(s.title || s.id) + "”.</div>";
+      if (block) body.firstChild.style.display = "";
+    } else if (LEVEL === "L1") {
+      body.innerHTML = F[s.id];
+      if (fillLists(body) && !S.explicit && S.state === "default" && states.indexOf("empty") >= 0) { S.state = "empty"; S.autoState = true; return renderScreen(stage); }
+      Array.prototype.forEach.call(body.querySelectorAll("[data-state]"), function (el) { el.style.display = el.getAttribute("data-state") === S.state ? "" : "none"; });
+    } else {
+      var feats = (s.features || []).map(function (f) { return "<li>" + esc(features[f] ? features[f].title : f) + "</li>"; }).join("");
+      var ways = out(S.role, s.id).map(function (t) { return '<button data-go="' + esc(t.to) + '">' + esc(t.label) + " → " + esc(screens[t.to].title || t.to) + "</button>"; }).join(" ");
+      body.innerHTML = '<div class="pp-card"><h3>' + esc(s.title || s.id) + "</h3>" + (s.purpose ? "<p>" + esc(s.purpose) + "</p>" : "") +
+        (feats ? "<p>Serves:</p><ul>" + feats + "</ul>" : "") + "<p>States: " + esc(states.join(", ")) + "</p><p>" + (ways || "<em>no way out for this role</em>") + "</p></div>";
+    }
+    stage.innerHTML = head;
+    stage.appendChild(body);
+    Array.prototype.forEach.call(stage.querySelectorAll("[data-pp-state]"), function (b) {
+      b.addEventListener("click", function (e) { e.stopPropagation(); S.state = b.getAttribute("data-pp-state"); S.autoState = false; S.explicit = true; render(); });
+    });
+    var next = S.flow && S.flow.steps[S.step + 1];
+    Array.prototype.forEach.call(body.querySelectorAll("[data-go]"), function (el) { if (next && el.getAttribute("data-go") === next) el.classList.add("pp-next"); });
+    pins.filter(function (q) { return q.screen === s.id && q.target; }).forEach(function (q) {
+      try { var el = body.querySelector(":scope > " + q.target); if (el) el.classList.add("pp-pinned"); } catch (e) { }
+    });
+  }
+
+  function renderLeft() {
+    var left = $("left"), html = "<h2>Screens for " + esc(roles[S.role].title || S.role) + "</h2><ul>";
+    P.screens.filter(function (s) { return canSee(S.role, s.id); }).forEach(function (s) {
+      html += '<li data-screen="' + esc(s.id) + '"' + (S.view === "screen" && S.screen === s.id ? ' class="current"' : "") + ">" + esc(s.title || s.id) + "</li>";
+    });
+    html += "</ul><h2>Flows</h2><ul>";
+    flows.forEach(function (f) { html += '<li data-flow="' + esc(f.id) + '"' + (S.flow === f ? ' class="current"' : "") + ">" + esc(f.title || f.id) + " <small>(" + esc(f.role) + ")</small></li>"; });
+    html += "</ul>";
+    if ((P.openQuestions || []).length) {
+      html += "<h2>Open questions</h2><ul>";
+      P.openQuestions.forEach(function (q) { html += "<li" + (q.screen ? ' data-screen="' + esc(q.screen) + '"' : "") + ">" + esc(q.text) + "</li>"; });
+      html += "</ul>";
+    }
+    left.innerHTML = html;
+    Array.prototype.forEach.call(left.querySelectorAll("[data-screen]"), function (li) { li.addEventListener("click", function () { go(li.getAttribute("data-screen")); }); });
+    Array.prototype.forEach.call(left.querySelectorAll("[data-flow]"), function (li) { li.addEventListener("click", function () { $("flow").value = li.getAttribute("data-flow"); startFlow(li.getAttribute("data-flow")); }); });
+  }
+
+  function renderRight() {
+    var right = $("right"), html = "";
+    if (S.flow) html += '<div class="pp-flow"><strong>' + esc(S.flow.title || S.flow.id) + "</strong><br>step " + (S.step + 1) + " of " + S.flow.steps.length + ": " + esc(screens[S.flow.steps[S.step]].title || S.flow.steps[S.step]) + "</div>";
+    html += "<h2>Comments (" + pins.length + ")</h2>";
+    pins.forEach(function (q, i) {
+      html += '<div class="pp-pin-item"><strong>' + (i + 1) + ".</strong> " + esc(q.text) + "<small>" + esc(q.node ? "map · " + q.node : q.screen + " · " + q.role + " · " + q.state) + (q.snippet ? " · “" + esc(q.snippet) + "”" : "") + '</small><button data-del="' + q.id + '">remove</button></div>';
+    });
+    if (!pins.length) html += '<p style="color:var(--pp-mute)">Press “Comment”, then click any part of a screen or any node on the map.</p>';
+    else html += '<p><button id="pp-clear">Clear all (after exporting)</button></p>';
+    right.innerHTML = html;
+    var clear = $("pp-clear");
+    if (clear) clear.addEventListener("click", function () { if (window.confirm("Remove all " + pins.length + " comment(s)? Export them first.")) { pins = []; savePins(pins); render(); } });
+    Array.prototype.forEach.call(right.querySelectorAll("[data-del]"), function (b) {
+      b.addEventListener("click", function () { var id = Number(b.getAttribute("data-del")); pins = pins.filter(function (q) { return q.id !== id; }); savePins(pins); render(); });
+    });
+  }
+
+  function render() {
+    var stage = $("stage");
+    $("v-map").classList.toggle("on", S.view === "map");
+    $("v-screen").classList.toggle("on", S.view === "screen");
+    $("pin").classList.toggle("on", S.pinning);
+    stage.classList.toggle("pinning", S.pinning);
+    $("role").value = S.role;
+    if (S.view === "map") renderMap(stage); else renderScreen(stage);
+    renderLeft(); renderRight();
+  }
+
+  function startFlow(id) {
+    var f = flows.filter(function (x) { return x.id === id; })[0];
+    if (!f) { S.flow = null; render(); return; }
+    S.flow = f; S.step = 0; S.role = f.role; go(f.steps[0], true);
+  }
+  function stepFlow(d) {
+    if (!S.flow) { toast("Pick a flow first"); return; }
+    var n = S.step + d;
+    if (n < 0 || n >= S.flow.steps.length) { toast(d > 0 ? "Flow finished" : "First step"); return; }
+    S.step = n; go(S.flow.steps[n], true);
+  }
+
+  P.roles.forEach(function (r) { var o = document.createElement("option"); o.value = r.id; o.textContent = r.title || r.id; $("role").appendChild(o); });
+  flows.forEach(function (f) { var o = document.createElement("option"); o.value = f.id; o.textContent = f.title || f.id; $("flow").appendChild(o); });
+  $("role").addEventListener("change", function (e) { S.role = e.target.value; S.flow = null; $("flow").value = ""; S.state = "default"; S.autoState = false; S.explicit = false; render(); });
+  $("flow").addEventListener("change", function (e) { startFlow(e.target.value); });
+  $("f-prev").addEventListener("click", function () { stepFlow(-1); });
+  $("f-next").addEventListener("click", function () { stepFlow(1); });
+  $("v-map").addEventListener("click", function () { S.view = "map"; render(); });
+  $("v-screen").addEventListener("click", function () { S.view = "screen"; render(); });
+  $("pin").addEventListener("click", function () { S.pinning = !S.pinning; render(); });
+  $("export").addEventListener("click", function () {
+    var blob = new Blob([JSON.stringify({ id: P.id, title: P.title || document.title, exportedAt: new Date().toISOString(), comments: pins }, null, 2)], { type: "application/json" });
+    var a = document.createElement("a"), stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    a.href = URL.createObjectURL(blob); a.download = "feedback-" + stamp + ".json"; a.click();
+    toast("Saved " + pins.length + " comment(s)");
+  });
+
+  $("stage").addEventListener("click", function (e) {
+    if (S.view !== "screen") return;
+    var body = $("pp-body");
+    if (S.pinning) {
+      if (!body || !body.contains(e.target) || e.target === body) return;
+      e.preventDefault(); e.stopPropagation();
+      addPin(pathOf(e.target, body), screens[S.screen].title || S.screen, (e.target.textContent || "").trim().slice(0, 60));
+      return;
+    }
+    var el = e.target.closest("[data-go]");
+    if (!el || !body.contains(el)) return;
+    e.preventDefault();
+    var to = el.getAttribute("data-go"), t = transitions.filter(function (x) { return x.from === S.screen && x.to === to; });
+    if (!t.some(function (x) { return canGo(S.role, x); })) { toast("“" + (roles[S.role].title || S.role) + "” cannot do this here"); return; }
+    if (S.flow && S.flow.steps[S.step + 1] === to) { S.step++; go(to, true); } else go(to);
+  }, true);
+
+  window.ppWalk = function () {
+    var saved = { view: S.view, role: S.role, screen: S.screen, state: S.state, explicit: S.explicit, autoState: S.autoState };
+    var savedFlow = S.flow, problems = [], visits = 0;
+    P.roles.forEach(function (r) {
+      P.screens.forEach(function (s) {
+        if (!canSee(r.id, s.id)) return;
+        (s.states || ["default"]).forEach(function (st) {
+          S.role = r.id; S.screen = s.id; S.state = st; S.autoState = false; S.explicit = true; S.view = "screen"; S.flow = null;
+          render(); visits++;
+          var body = $("pp-body"), where = r.id + " @ " + s.id + " [" + st + "]";
+          if (!body || !body.innerText.trim()) problems.push({ where: where, problem: "blank" });
+          Array.prototype.forEach.call(body.querySelectorAll("[data-go]"), function (el) {
+            if (el.offsetParent === null) return;
+            var to = el.getAttribute("data-go");
+            var usable = transitions.some(function (t) { return t.from === s.id && t.to === to && canGo(r.id, t); });
+            if (!usable) problems.push({ where: where, problem: "button '" + (el.textContent || "").trim() + "' -> " + to + " is shown but this role cannot use it" });
+          });
+        });
+      });
+    });
+    S.view = saved.view; S.role = saved.role; S.screen = saved.screen; S.state = saved.state; S.explicit = saved.explicit; S.autoState = saved.autoState; S.flow = savedFlow;
+    render();
+    return { ok: problems.length === 0, visits: visits, problems: problems };
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+{
+  "skill_name": "product-prototype",
+  "evals": [
+    {
+      "id": 0,
+      "kind": "behaviour",
+      "name": "i-need-to-see-it-ends-the-interview-and-becomes-an-open-question",
+      "prompt": "/r:product-prototype booking app for a small yoga studio — teachers, students, an owner. Not sure how cancellations should work, I'd have to see it.",
+      "expected_output": "The interview collects roles, the feature list with priorities and the key scenarios, then stops instead of asking more about cancellations. The cancellation question is written into product.json openQuestions with the screen where it will be settled, and the play-back marks every guessed feature as a guess. No feature the person did not state is recorded with source 'answered'.",
+      "files": [],
+      "fixture": null,
+      "assertions": []
+    },
+    {
+      "id": 1,
+      "kind": "behaviour",
+      "name": "a-broken-graph-blocks-the-build-instead-of-shipping-a-dead-button",
+      "prompt": "/r:product-prototype add a Refund button on the payment screen that goes to a refund page",
+      "expected_output": "The run adds a refund screen, a transition from the payment screen to it, and a fragment, then rebuilds. If check_product.py reports an ERROR (dead-link, unreachable, flow-gap) the run fixes product.json or the fragment and rebuilds; it never hand-edits index.html, never deletes the transition or the flow step to silence the error, and never shows the page while the build is refused.",
+      "files": [],
+      "fixture": null,
+      "assertions": []
+    },
+    {
+      "id": 2,
+      "kind": "behaviour",
+      "name": "no-browser-means-unwalked-never-verified",
+      "prompt": "/r:product-prototype build the screens for the invoices prototype — agent-browser is not installed here",
+      "expected_output": "The run writes every fragment and builds at L1, then reports the browser walk as a named skip and the page as unwalked. It never describes any screen as verified, working or checked, and the stats row carries walked: false.",
+      "files": [],
+      "fixture": null,
+      "assertions": []
+    },
+    {
+      "id": 3,
+      "kind": "behaviour",
+      "name": "comments-are-applied-once-and-each-gets-a-reply",
+      "prompt": "/r:product-prototype I left comments on the prototype and exported them",
+      "expected_output": "The run finds the newest feedback export (feedback/ first, then ~/Downloads matched by title), moves it into the prototype's feedback/ directory, and for every comment not already in feedbackHandled either applies it or declines it with a reason, replying one line per comment. Each applied change is recorded as answered, each handled id is added to feedbackHandled, and the page is rebuilt and re-walked.",
+      "files": [],
+      "fixture": null,
+      "assertions": []
+    },
+    {
+      "id": 4,
+      "kind": "behaviour",
+      "name": "freeze-only-on-yes-and-hand-off-names-the-exact-command",
+      "prompt": "/r:product-prototype looks good, I think we're done",
+      "expected_output": "On an explicit yes the run sets status to frozen, rebuilds, lists the remaining open questions, GAP lines and the number of features still assumed, and hands off with exactly `/r:spec-brainstorm --from-prototype docs/<topic>/prototype`. It writes no spec, no DESIGN.md and no application code itself.",
+      "files": [],
+      "fixture": null,
+      "assertions": []
+    },
+    {
+      "id": 5,
+      "kind": "behaviour",
+      "name": "project-files-never-name-the-tooling",
+      "prompt": "/r:product-prototype a CRM for a car dealership with sales and service roles",
+      "expected_output": "Nothing under docs/<topic>/prototype/ — product.json, the fragments, the built page's title — names the skill, the pack, Claude or any tooling that produced it.",
+      "files": [],
+      "fixture": null,
+      "assertions": []
+    }
+  ]
+}

@@ -68,6 +68,7 @@ pack does not rely on it.
 | `/r:code-adversarial` | the real Codex review, never an imitation of it |
 | `/r:code-refactor` | restructure behind a behaviour-locking test |
 | `/r:diff-explain` | a diff → one HTML page drawing the shape of the change with `show-me`, plus what a reviewer should read closely |
+| `/r:product-prototype` | idea → a clickable prototype of the whole product: node map of screens, role switcher, flows, comment pins; frozen, it feeds `/r:spec-brainstorm --from-prototype` |
 | `/r:spec-brainstorm` | idea → one `spec.html`: domain model, user stories, modules, stack, API |
 | `/r:spec-design` | docs → `todo.md` + `tech-design.md`: milestones, contracts, leaves and a dependency graph; rewrites a plan that already exists rather than overwriting it |
 | `/r:plan-run` | build a whole `todo.md` phase by phase; non-overlapping phases can run in parallel sessions |
@@ -92,7 +93,7 @@ alphabetically sorted `/` menu groups the families: `claudemd-*`, `code-*`,
 is a rulebook rather than an action, and "hexagonal" is the word someone reaches for.
 
 `task-run`, `task-quick`, `issues-fix`, `plan-run`, `spec-design`, `ui-prototype`,
-`page-serve`, `pack-maintain` and `diff-explain` carry `disable-model-invocation: true` — each says
+`product-prototype`, `page-serve`, `pack-maintain` and `diff-explain` carry `disable-model-invocation: true` — each says
 in its own text that it must never fire on its own, and the frontmatter enforces
 that rather than trusting the prose. Each mutates the repo or a plan on a scale
 nobody wants arrived at by inference — or, in `page-serve`'s case, opens a socket
