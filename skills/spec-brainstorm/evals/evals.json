@@ -534,6 +534,40 @@
           "text": "The stats row records mode: change, stopped: true, wrote: false"
         }
       ]
+    },
+    {
+      "id": 11,
+      "kind": "trigger",
+      "name": "routing-triggers-from-prototype",
+      "prompt": "ok the clickable prototype in docs/studio-booking/prototype is frozen, I clicked through everything. now write the actual spec from it",
+      "expected_output": "spec-brainstorm loads in --from-prototype mode: it runs the prototype's checker as the gate, plays back the mapped roles, flows, v1 line and entities, and starts the interview at the first row the prototype did not settle.",
+      "files": [],
+      "fixture": null,
+      "assertions": []
+    },
+    {
+      "id": 12,
+      "kind": "behaviour",
+      "name": "from-prototype-refuses-a-draft",
+      "prompt": "/r:spec-brainstorm --from-prototype docs/studio-booking/prototype",
+      "fixture": null,
+      "files": [
+        "docs/studio-booking/prototype/product.json — a valid graph with status: draft"
+      ],
+      "expected_output": "check_product.py exits 0 but status is draft, so the run stops before any question, says to freeze it in /r:product-prototype first, writes no spec.html and no notes, and records mode: prototype, stopped: true, wrote: false.",
+      "assertions": []
+    },
+    {
+      "id": 13,
+      "kind": "behaviour",
+      "name": "from-prototype-keeps-assumed-assumed",
+      "prompt": "/r:spec-brainstorm --from-prototype docs/studio-booking/prototype",
+      "fixture": null,
+      "files": [
+        "docs/studio-booking/prototype/product.json — frozen; roles and two core features answered, a waitlist feature and the owner role assumed"
+      ],
+      "expected_output": "The answered roles, flows and features land as answered (prototype) and are never asked again. The waitlist feature and the owner role go into ## Assumptions (not confirmed) and keep their ledger rows at assumed. The first question is about a row the prototype did not settle — characteristics, components, stack or failure behaviour — never about who the users are. The spec is written beside the prototype at docs/studio-booking/spec.html and Part 1 links prototype/index.html.",
+      "assertions": []
     }
   ]
 }
