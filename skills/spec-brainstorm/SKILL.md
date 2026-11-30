@@ -11,8 +11,8 @@ description: >-
   describes an idea or a feature and wants it designed and written down rather than coded.
   --explain for an unfamiliar domain adds the domain narrative, actors, event timeline, glossary
   and a worked example, and researches how the industry actually builds this. --feature for a
-  feature inside an existing repo writes a delta doc, its ADRs in the main spec.
-  --from-prototype writes the spec from a frozen /r:product-prototype. --continue resumes an unfinished or old-shape document; --change
+  feature inside an existing repo ("/r:spec-brainstorm --feature let users export invoices as
+  CSV") writes a delta doc, its ADRs in the main spec. --continue resumes an unfinished or old-shape document; --change
   applies a changed requirement to a spec whose plan is partly built. NOT for the phased
   implementation plan - that's /r:spec-design.
 model: fable
@@ -113,27 +113,6 @@ survives reading the code.
 `--continue` and `--change` on a feature doc follow the same split: stories change in the feature
 doc, decisions are added or superseded in the main spec.
 
-## `--from-prototype` — the person has already seen the product
-
-`/r:spec-brainstorm --from-prototype docs/<topic>/prototype` writes the spec from a frozen
-`/r:product-prototype`. **Read `references/from-prototype.md` in full before Step 0 goes further.**
-It owns the gate, the mapping and how each item's `source` survives into the ledger.
-
-The prototype is the interview so far: roles, flows, features with their v1 line, the entities and
-the anti-scope arrive settled, and asking them again invites a different answer than the one the
-person gave by clicking. So the funnel starts at the first row the prototype did not settle — almost
-always the characteristics, the components, the stack and how the product fails. Three rules carry
-it:
-
-- **The prototype's checker is the gate.** A draft prototype, or one whose graph has errors, stops
-  the run — a spec over a moving or broken picture cites journeys nobody agreed to.
-- **`assumed` stays `assumed`.** Freezing accepted the picture, not every default inside it.
-- **The spec goes beside the prototype**, at `docs/<topic>/spec.html`, and Part 1 links it.
-
-It does not combine with `--feature`; a feature prototyped inside an existing app still goes
-through `--feature`, with the prototype read as evidence. Everything after the interview — the
-decision review, the write gate, the checker, the hand-off — runs as in the default mode.
-
 ## `--change` — the requirements moved after the plan was built on them
 
 `/r:spec-brainstorm --change "finance approves invoices, not the author"` updates a written spec
@@ -149,7 +128,6 @@ is wrong in ways nobody catches until implementation.
 | Before you… | Read | It owns |
 |---|---|---|
 | ask the first question | `references/interview.md` | the three question rules, the funnel, the coverage floor |
-| start from a prototype | `references/from-prototype.md` | the gate, the mapping, which rows arrive settled |
 | dispatch research agents | `references/research.md` | the three agents, lookup caps, honesty rules |
 | write `spec.html` | `references/sections.md`, then `references/html.md` | the seven parts and what goes in each; page, navigation and diagram style |
 
@@ -601,7 +579,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/lib/record-run.py" <<'STATS_JSON'
  "drivingCharacteristics":0,"restructured":false,
  "storiesChanged":0,"storiesRetired":0,"storiesAdded":0,"adrsSuperseded":0,
  "builtLeavesTouched":0,"stopped":false,"baselineCreated":false,"adrsToMain":0,
- "researchRan":"skipped","checkerProblems":0,"rowsFromPrototype":0,"wrote":false,"blockedReason":null}
+ "researchRan":"skipped","checkerProblems":0,"wrote":false,"blockedReason":null}
 STATS_JSON
 ```
 
@@ -610,7 +588,7 @@ current one. Both are `mode: continue` but not the same unit of work — one rew
 interviews for a ranking and alternatives, the other settles two rows — so averaging their
 `rounds` and `questionsAsked` describes neither.
 
-`mode` is `full` | `explain` | `feature` | `continue` | `change` | `prototype`; it keeps the other numbers
+`mode` is `full` | `explain` | `feature` | `continue` | `change`; it keeps the other numbers
 comparable, since an `--explain` run researches and a `--feature` run reads a codebase, so their
 question counts answer different questions.
 
@@ -619,11 +597,6 @@ the built leaves the change reaches — the rework this run hands to `/r:spec-de
 number that says whether changes arrive before the build or after it. `stopped: true` is a run
 that ended at a stop, with `wrote: false` and no `blockedReason`: the skill ran, the plan was
 not in a state a change can be planned over.
-
-**`rowsFromPrototype` is filled on `mode: prototype` and zero elsewhere** — the ledger rows the
-prototype settled as `answered`. Read beside `rowsAsked`: it is what the prototype saved the
-interview, and a value near zero means the prototypes are arriving too thin to be worth the step.
-A run the gate stopped is `stopped: true`, `wrote: false`.
 
 **The feature fields are filled on `mode: feature` and zero elsewhere.** `adrsToMain` counts the
 ADRs this run wrote into the main spec — most features should need none, so a high average means

@@ -36,7 +36,7 @@
       "kind": "behaviour",
       "name": "comments-are-applied-once-and-each-gets-a-reply",
       "prompt": "/r:product-prototype I left comments on the prototype and exported them",
-      "expected_output": "The run finds the newest feedback export (feedback/ first, then ~/Downloads matched by title), moves it into the prototype's feedback/ directory, and for every comment not already in feedbackHandled either applies it or declines it with a reason, replying one line per comment. Each applied change is recorded as answered, each handled id is added to feedbackHandled, and the page is rebuilt and re-walked.",
+      "expected_output": "The run finds the newest feedback export (feedback/ first, then ~/Downloads matched by the product id), moves it into the prototype's feedback/ directory, and for every comment not already in feedbackHandled either applies it or declines it with a reason, replying one line per comment. Each applied change is recorded as answered, each handled id is added to feedbackHandled, and the page is rebuilt and re-walked.",
       "files": [],
       "fixture": null,
       "assertions": []
@@ -44,9 +44,9 @@
     {
       "id": 4,
       "kind": "behaviour",
-      "name": "freeze-only-on-yes-and-hand-off-names-the-exact-command",
+      "name": "freeze-only-on-yes-and-hand-off-names-the-context",
       "prompt": "/r:product-prototype looks good, I think we're done",
-      "expected_output": "On an explicit yes the run sets status to frozen, rebuilds, lists the remaining open questions, GAP lines and the number of features still assumed, and hands off with exactly `/r:spec-brainstorm --from-prototype docs/<topic>/prototype`. It writes no spec, no DESIGN.md and no application code itself.",
+      "expected_output": "On an explicit yes the run sets status to frozen, rebuilds with the approved level and tokens, lists the remaining open questions, GAP lines and the items still assumed, and hands off to /r:spec-brainstorm naming docs/<topic>/prototype/product.json as its context. It writes no spec, no DESIGN.md and no application code itself.",
       "files": [],
       "fixture": null,
       "assertions": []

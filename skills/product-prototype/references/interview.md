@@ -65,6 +65,6 @@ the play-back, because the map is the better place for the next correction.
 
 `answered` means the person said it — in the interview, in a comment pin, or by accepting a guess
 they were explicitly asked about. Everything else is `assumed`, including a default they did not
-object to because they never saw it. `/r:spec-brainstorm --from-prototype` carries `assumed` into
-the spec's ledger as unconfirmed; recorded as `answered`, the same guess becomes a requirement
-nobody stated, and nothing later will raise it again.
+object to because they never saw it. The spec is written with `product.json` as context, and an
+`assumed` item there is a guess to confirm; recorded as `answered`, the same guess becomes a
+requirement nobody stated, and nothing later will raise it again.

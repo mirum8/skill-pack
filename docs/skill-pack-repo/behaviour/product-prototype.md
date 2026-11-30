@@ -3,7 +3,7 @@
 `/r:product-prototype`: interview for the vision, the roles and the full feature list, then build a
 clickable prototype of the whole product — a node map of screens and transitions, grey wireframe
 screens over fake data, a role switcher, flow playback and comment pins — iterate on it from the
-person's comments, and when they freeze it hand off to `/r:spec-brainstorm --from-prototype`. The
+person's comments, and when they freeze it hand it to `/r:spec-brainstorm` as context. The
 deliverable is `product.json`, the picture the person agreed to; the page exists so they can see
 it, and is thrown away once the spec exists.
 
@@ -27,7 +27,7 @@ flowchart TD
   SKIP["no agent-browser →<br/>named skip, page UNWALKED"]
   S4["Step 4 · feedback<br/>apply or decline each comment"]
   S5["Step 5 · style from DESIGN.md<br/>(only if one exists)"]
-  S6["Step 6 · freeze on yes →<br/>/r:spec-brainstorm --from-prototype"]
+  S6["Step 6 · freeze on yes →<br/>product.json as /r:spec-brainstorm context"]
 
   S0 --> S1
   S1 -.-> STOP1
@@ -61,7 +61,7 @@ flowchart TD
   *Tested by:* —
 
 - **SB-product-prototype-003** — It writes no application code and no spec. The spec is
-  `/r:spec-brainstorm --from-prototype`'s job; `product.json` is what the spec cites.
+  `/r:spec-brainstorm`'s job, with `product.json` as its context; that file is what the spec cites.
   *States it:* `skills/product-prototype/SKILL.md`
   *Enforced by:* —
   *Tested by:* —
@@ -254,8 +254,9 @@ flowchart TD
 
 - **SB-product-prototype-028** — **Freezing needs the person's explicit yes**, never a quiet loop.
   The rebuild keeps the approved `--level` and `--tokens`, and a failed rebuild puts `status` back to
-  `draft`. It reports what is still open — open questions, gaps, features still `assumed` — and hands off with
-  exactly `/r:spec-brainstorm --from-prototype docs/<topic>/prototype`.
+  `draft`. It reports what is still open — open questions, gaps, items still `assumed` — and hands
+  `docs/<topic>/prototype/product.json` to `/r:spec-brainstorm` as context, saying that every
+  `assumed` item is a guess to confirm, not a stated requirement.
   *States it:* `skills/product-prototype/SKILL.md`
   *Enforced by:* —
   *Tested by:* —

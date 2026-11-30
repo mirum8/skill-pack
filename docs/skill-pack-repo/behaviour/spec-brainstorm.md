@@ -703,47 +703,9 @@ graph TD
   *Enforced by:* —
   *Tested by:* —
 
-- **SB-spec-brainstorm-180** — `--from-prototype <dir>` writes the spec from a frozen
-  `/r:product-prototype`, treating its `product.json` as the interview so far: roles, flows,
-  features with their v1 line, entities and anti-scope arrive settled and are never asked again,
-  because asking them invites a different answer than the one the person gave by clicking.
-  *States it:* `skills/spec-brainstorm/SKILL.md`, `skills/spec-brainstorm/references/from-prototype.md`
-  *Enforced by:* —
-  *Tested by:* —
-
-- **SB-spec-brainstorm-181** — **The prototype's own checker is the gate.** `check_product.py
-  --level L0` exiting 1 or 2, or `status: draft`, stops the run before any question: a spec over a
-  broken graph describes journeys the product does not support, and one over a draft cites a moving
-  target. Freezing is the person's yes, so this mode never freezes anything itself.
-  *States it:* `skills/spec-brainstorm/references/from-prototype.md`
-  *Enforced by:* `skills/product-prototype/scripts/check_product.py`
-  *Tested by:* —
-
-- **SB-spec-brainstorm-182** — **`assumed` stays `assumed` across the hand-off.** An item the
-  prototype carries as `source: assumed` lands in `## Assumptions (not confirmed)` and keeps its
-  ledger row at `assumed`; freezing accepted the picture, not every default inside it. An item with
-  no `source` at all — a screen, a transition — is `assumed` too: missing provenance is never
-  evidence that someone said it. A row the
-  prototype only partly covers is `assumed` with what it shows as evidence.
-  *States it:* `skills/spec-brainstorm/SKILL.md`, `skills/spec-brainstorm/references/from-prototype.md`
-  *Enforced by:* —
-  *Tested by:* —
-
-- **SB-spec-brainstorm-183** — The spec goes **beside** the prototype at `docs/<topic>/spec.html`,
-  the notes gain `prototype: docs/<topic>/prototype`, and Part 1 links `prototype/index.html`.
-  Screens are input to the component cut, never one component per screen. The mode does not
-  combine with `--feature`.
-  *States it:* `skills/spec-brainstorm/SKILL.md`, `skills/spec-brainstorm/references/from-prototype.md`
-  *Enforced by:* —
-  *Tested by:* —
-
-- **SB-spec-brainstorm-184** — On `mode: prototype` the run records `rowsFromPrototype` — the
-  rows the prototype settled as `answered` — read beside `rowsAsked`; a value near zero means the
-  prototypes arrive too thin to be worth the step. A run the gate stopped is `stopped: true`,
-  `wrote: false`.
-  *States it:* `skills/spec-brainstorm/SKILL.md`
-  *Enforced by:* —
-  *Tested by:* —
+SB-spec-brainstorm-180 to 184 are retired (2026-11-30). They described a `--from-prototype` mode,
+removed in favour of handing `/r:product-prototype`'s output to an ordinary run as context. The
+numbers are not reissued.
 
 ## The interview protocol
 
@@ -1585,9 +1547,8 @@ graph TD
   `${CLAUDE_PLUGIN_ROOT}`. The two crossings are Step 6's `${CLAUDE_PLUGIN_ROOT}/lib/record-run.py`,
   the pack-wide sink every skill writes to, and `--change`'s
   `${CLAUDE_PLUGIN_ROOT}/skills/spec-design/scripts/change_impact.py`, the one reader of what a
-  plan has built. `--from-prototype` adds a third,
-  `${CLAUDE_PLUGIN_ROOT}/skills/product-prototype/scripts/check_product.py`, the prototype's gate.
-  *States it:* `skills/spec-brainstorm/SKILL.md`, `skills/spec-brainstorm/references/from-prototype.md`
+  plan has built.
+  *States it:* `skills/spec-brainstorm/SKILL.md`
   *Enforced by:* `tools/validate.py`
   *Tested by:* —
 
@@ -1601,9 +1562,9 @@ SB-spec-brainstorm-001, 004, 005, 006, 007, 008, 010, 011, 012, 013, 014, 016, 0
 065, 067, 068, 069, 070, 071, 072, 073, 074, 075, 076, 077, 078, 079, 080, 081, 082, 083, 085, 087,
 088, 089, 091, 092, 093, 094, 096, 098, 101, 102, 103, 105, 106, 107, 109, 110, 111, 112, 113, 114,
 116, 120, 122, 123, 124, 125, 128, 140, 141, 145, 146, 147, 148, 149, 151, 152, 155, 156, 157,
-158, 159, 160, 163, 164, 165, 166, 169, 173, 178, 180, 182, 183, 184.
+158, 159, 160, 163, 164, 165, 166, 169, 173, 178.
 
-**109 of 183 entries.** The concentration is exactly where it would be expected: the interview
+**105 of 178 entries.** The concentration is exactly where it would be expected: the interview
 protocol and the research playbook are instructions to a model with no artifact to check them
 against, while everything the document *renders* — the seven parts, the ownership rule, the ADR
 fields, the story handles — is held by `check_spec.py` and its suite.

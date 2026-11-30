@@ -6,8 +6,8 @@ description: >-
   iterate on it until the person can see the product they mean. One self-contained page at
   `docs/<topic>/prototype/index.html`, built from `product.json` by a script that refuses a broken
   graph (a dead button, a screen no role reaches, a flow with a missing step), and walked in a REAL
-  browser before it is shown. When it is frozen, `/r:spec-brainstorm --from-prototype` writes the
-  spec from it. Use on "/r:product-prototype", "show me the product before the spec", "prototype
+  browser before it is shown. When it is frozen, it is the context `/r:spec-brainstorm` writes the
+  spec from. Use on "/r:product-prototype", "show me the product before the spec", "prototype
   the whole app first", "I want to see the screens and flows", "clickable mockup of my idea". NOT
   for choosing a visual identity (`/r:ui-prototype`), writing a spec from an interview alone
   (`/r:spec-brainstorm`), or the build plan (`/r:spec-design`).
@@ -33,7 +33,7 @@ or not at all.
   The two compose: a `DESIGN.md` at the repo root styles this prototype (Step 5), and nothing here
   writes one.
 - It is not a spec. `product.json` holds what the person saw and agreed to; the spec's seven parts,
-  its characteristics and its ADRs are `/r:spec-brainstorm --from-prototype`'s job.
+  its characteristics and its ADRs are `/r:spec-brainstorm`'s job, with this prototype as context.
 - It writes no application code. The prototype is thrown away once the spec exists; what survives
   is `product.json`, which the spec cites.
 
@@ -186,16 +186,15 @@ On the person's explicit yes — never because the loop went quiet — set `stat
 rebuild with **the same `--level` and `--tokens` the approved page was built with**: a default
 rebuild of an L0 map fails for want of fragments, and one without `--tokens` turns a styled page
 grey. If the rebuild fails, set `status` back to `draft` and say why — a frozen `product.json` whose
-page never built is a picture nobody saw. Then say what is still open: the `openQuestions`, the `GAP` lines, and how many features are still
-`assumed`. Then hand off with the exact command:
+page never built is a picture nobody saw. Then say what is still open: the `openQuestions`, the
+`GAP` lines, and how many roles, features, flows and entities are still `assumed`.
 
-```
-/r:spec-brainstorm --from-prototype docs/<topic>/prototype
-```
-
-That run reads `product.json` as its interview so far and asks only what a prototype cannot show —
-load, integrations, security, money. A frozen prototype is the input the spec cites; reopening it
-later means setting it back to `draft` on the person's word.
+Hand off to `/r:spec-brainstorm`, naming `docs/<topic>/prototype/product.json` as the context to
+give it. That file is the interview so far — roles, flows, features with their priorities, the
+entities — so the spec run can confirm it in one play-back and spend its questions on what a
+prototype cannot show: load, integrations, security, money. Say plainly that every `assumed` item is
+a guess the person accepted by not objecting, not a requirement they stated. A frozen prototype is
+what the spec cites; reopening it later means setting it back to `draft` on the person's word.
 
 ## Record the run
 
