@@ -94,7 +94,7 @@ def main(argv):
     for code, msg in result["gaps"]:
         print(f"GAP {code}: {msg}")
     c = result["counts"]
-    print(f"BUILT {out} level={level} roles={c['roles']} screens={c['screens']} "
+    print(f"BUILT {out} level={level} scope={result['scope']} roles={c['roles']} screens={c['screens']} "
           f"transitions={c['transitions']} flows={c['flows']} gaps={len(result['gaps'])} "
           f"styled={'yes' if tokens else 'no'}")
     return 0

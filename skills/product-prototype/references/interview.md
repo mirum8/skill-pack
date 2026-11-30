@@ -61,10 +61,29 @@ the feature list grouped by priority, and the scenarios that will become flows �
 marked as a guess. One correction here saves a redraw. Then build; do not wait for a formal yes on
 the play-back, because the map is the better place for the next correction.
 
+## Feature — the interview under `--feature`
+
+The request settles the scope and the code answers most of the table above, so the interview is
+small. Open with what the code showed — the pages the feature touches, the roles the app has, the
+entities it stores — then ask only:
+
+| ask | why |
+|---|---|
+| **Who uses it** — which existing roles, and whether it needs a new one | a new role redraws access across the app; better to know before the map |
+| **The scenarios, in their words** — "at month end the admin exports last month for the accountant" | each one becomes a flow, and every flow must reach the change |
+| **What must not change** — the screens, steps or data that stay exactly as they are | it decides which neighbours are drawn `existing` and which `changed` |
+| **Where it starts** — the page the person is on when they reach for it | it is the edge of the map, and the place the new control goes |
+
+Priorities apply inside the feature (`core` for the first release of it, `later` for the rest).
+The stop rule is the same: "I need to see it" ends the interview. Never ask what a grep, a read of
+the routes or a look at the auth code would answer — state it, as `source: repo`, and let them
+correct it.
+
 ## `source` — the one rule that must not slip
 
 `answered` means the person said it — in the interview, in a comment pin, or by accepting a guess
-they were explicitly asked about. Everything else is `assumed`, including a default they did not
+they were explicitly asked about. `repo` means the code shows it, at a path you can name.
+Everything else is `assumed`, including a default they did not
 object to because they never saw it. The spec is written with `product.json` as context, and an
 `assumed` item there is a guess to confirm; recorded as `answered`, the same guess becomes a
 requirement nobody stated, and nothing later will raise it again.

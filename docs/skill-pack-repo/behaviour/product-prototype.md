@@ -268,6 +268,55 @@ flowchart TD
   *Enforced by:* —
   *Tested by:* —
 
+## `--feature`
+
+- **SB-product-prototype-030** — `--feature <request>` prototypes one feature inside an existing app
+  rather than the whole product: a map of every screen hides the few that change, and redrawing built
+  screens invites redesigning them by accident. It needs a codebase; a feature for a product that
+  exists only as a prototype is a change to that prototype, reopened on the person's word.
+  *States it:* `skills/product-prototype/SKILL.md`
+  *Enforced by:* —
+  *Tested by:* —
+
+- **SB-product-prototype-031** — The code is read before any question, and what it shows is
+  recorded as `source: repo`. The interview asks only who uses the feature, its scenarios, what must
+  not change and where it starts; it never asks what a grep or a read of the routes answers.
+  *States it:* `skills/product-prototype/SKILL.md`, `skills/product-prototype/references/interview.md`
+  *Enforced by:* —
+  *Tested by:* —
+
+- **SB-product-prototype-032** — The map holds the changed and new screens and the existing ones one
+  step either side, nothing further; an existing screen is drawn as it is today, with the roles it
+  really has, so the person sees the change against what is. Nothing checks the distance.
+  *States it:* `skills/product-prototype/SKILL.md`
+  *Enforced by:* —
+  *Tested by:* —
+
+- **SB-product-prototype-033** — Under `scope: feature` the checker requires `request` and a
+  `status: existing|changed|new` on every screen; an `existing` or `changed` screen must cite `code`,
+  and any `code` must be relative paths to files inside the enclosing git repository — a directory,
+  an absolute path, a path outside, a malformed one or no repository at all is an error; at least
+  one screen is `changed` or `new`; every flow passes one of them, and may be one step when that step
+  is; a role that sees no changed or new screen owes no flow. A feature served only by existing
+  screens is a `GAP` — it may already be built.
+  *States it:* `skills/product-prototype/references/product-format.md`
+  *Enforced by:* `skills/product-prototype/scripts/check_product.py`
+  *Tested by:* `skills/product-prototype/tests/check_product.test.sh`, `skills/product-prototype/tests/build_product.test.sh`
+
+- **SB-product-prototype-034** — The page paints new screens solid blue, changed ones dashed and
+  existing ones grey, badges the status on each screen, and lists the cited code on an L0 card.
+  *States it:* `skills/product-prototype/SKILL.md`
+  *Enforced by:* `skills/product-prototype/scripts/runtime.html`
+  *Tested by:* —
+
+- **SB-product-prototype-035** — A feature prototype lives at `docs/<feature>/prototype/`, the folder
+  `/r:spec-brainstorm --feature` writes its feature doc into, and its hand-off names that mode with
+  `product.json` as context. The run records `scope` and the existing, changed and new screen counts.
+  *States it:* `skills/product-prototype/SKILL.md`
+  *Enforced by:* —
+  *Tested by:* —
+
 ## Prose-only behaviours
 
-12 of 29: SB-product-prototype-002, 003, 004, 012, 019, 020, 021, 023, 025, 026, 028, 029.
+16 of 35: SB-product-prototype-002, 003, 004, 012, 019, 020, 021, 023, 025, 026, 028, 029, 030, 031,
+032, 035.

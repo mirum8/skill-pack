@@ -28,7 +28,9 @@ from pathlib import Path
 
 ID_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 PRIORITIES = {"core", "later", "maybe"}
-SOURCES = {"answered", "assumed"}
+SOURCES = {"answered", "assumed", "repo"}
+SCOPES = {"app", "feature"}
+SCREEN_STATUSES = {"existing", "changed", "new"}
 STATUSES = {"draft", "frozen"}
 LEVELS = {"L0", "L1"}
 KINDS = ("roles", "features", "entities", "records", "screens", "transitions", "flows",
@@ -80,6 +82,16 @@ class Fragment(HTMLParser):
                 return
 
 
+def cited_file(repo, cited):
+    try:
+        if Path(cited).is_absolute():
+            return False
+        target = (repo / cited).resolve()
+        return repo in target.parents and target.is_file()
+    except (ValueError, OSError):
+        return False
+
+
 def load(path):
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -98,7 +110,7 @@ def check(proto_dir, level="L1"):
     except (TypeError, AttributeError) as e:
         zero = {k: 0 for k in ("roles", "features", "screens", "transitions", "flows")}
         return {"errors": [("shape", f"a value in product.json has the wrong type ({e})")], "gaps": [],
-                "level": level, "counts": zero, "openQuestions": 0}, None
+                "level": level, "scope": "unknown", "counts": zero, "openQuestions": 0}, None
 
 
 def _check(proto_dir, level):
@@ -119,6 +131,11 @@ def _check(proto_dir, level):
         error("id", f"the product needs a kebab-case id, got {pid!r}; comment exports are matched by it")
     if data.get("status") not in STATUSES:
         error("status", f"status must be one of {sorted(STATUSES)}, got {data.get('status')!r}")
+    scope = data.get("scope", "app")
+    if scope not in SCOPES:
+        error("scope", f"scope must be one of {sorted(SCOPES)}, got {scope!r}")
+    if scope == "feature" and not (isinstance(data.get("request"), str) and data["request"].strip()):
+        error("request", "a feature prototype needs the request it prototypes, in the person's words")
 
     items = {}
     for kind in KINDS:
@@ -161,12 +178,14 @@ def _check(proto_dir, level):
         if f.get("priority") not in PRIORITIES:
             error("priority", f"feature {f.get('id')!r}: priority must be one of {sorted(PRIORITIES)}")
         if f.get("source") not in SOURCES:
-            error("source", f"feature {f.get('id')!r}: source must be answered or assumed")
+            error("source", f"feature {f.get('id')!r}: source must be answered, assumed or repo")
     for kind, noun in (("roles", "role"), ("flows", "flow"), ("entities", "entity")):
         for x in items[kind]:
             if x.get("source") not in SOURCES:
-                error("source", f"{noun} {x.get('id')!r}: source must be answered or assumed")
+                error("source", f"{noun} {x.get('id')!r}: source must be answered, assumed or repo")
 
+    repo = next((d for d in [proto_dir.resolve(), *proto_dir.resolve().parents] if (d / ".git").exists()), None)
+    status_of = {}
     screen_roles = {}
     served = set()
     for s in items["screens"]:
@@ -178,6 +197,23 @@ def _check(proto_dir, level):
         states = s.get("states", ["default"])
         if not isinstance(states, list) or "default" not in states:
             error("states", f"screen {sid!r}: states must be a list that includes 'default'")
+        status = s.get("status", "new" if scope == "app" else None)
+        if status not in SCREEN_STATUSES:
+            error("screen-status", f"screen {sid!r}: status must be one of {sorted(SCREEN_STATUSES)}, got {status!r}")
+        code = s.get("code")
+        if code is None and status in ("existing", "changed"):
+            error("code", f"screen {sid!r} is {status} but cites no code; name the files it is drawn from")
+        elif code is not None:
+            if not isinstance(code, list) or not code or not all(isinstance(c, str) and c for c in code):
+                error("code", f"screen {sid!r}: code must be a non-empty list of file paths")
+            elif repo is None:
+                error("code", f"screen {sid!r} cites code, but {proto_dir} is not inside a git repository")
+            else:
+                for c in code:
+                    if not cited_file(repo, c):
+                        error("code", f"screen {sid!r}: cited {c!r} is not a file inside the repository, "
+                                      "given relative to its root")
+        status_of[sid] = status
 
     for r in items["roles"]:
         entry = r.get("entry")
@@ -222,6 +258,7 @@ def _check(proto_dir, level):
             if role in rs and sid not in reach:
                 error("unreachable", f"screen {sid!r}: role {role!r} cannot reach it from {entry!r}")
 
+    touched = {sid for sid, st in status_of.items() if st in ("changed", "new")}
     flow_roles = set()
     for fl in items["flows"]:
         fid, role, steps = fl.get("id"), fl.get("role"), fl.get("steps")
@@ -229,8 +266,10 @@ def _check(proto_dir, level):
             error("flow", f"flow {fid!r}: role {role!r} is not a role")
             continue
         flow_roles.add(role)
-        if not isinstance(steps, list) or len(steps) < 2:
-            error("flow", f"flow {fid!r}: needs at least two steps")
+        inline = (scope == "feature" and isinstance(steps, list) and len(steps) == 1
+                  and steps[0] in touched)
+        if not isinstance(steps, list) or (len(steps) < 2 and not inline):
+            error("flow", f"flow {fid!r}: needs at least two steps, or under --feature one changed or new screen")
             continue
         bad = [s for s in steps if s not in screens]
         if bad:
@@ -244,6 +283,8 @@ def _check(proto_dir, level):
             if (a, b) not in pairs:
                 error("flow-gap", f"flow {fid!r}: no transition {a!r} -> {b!r} for role {role!r}")
     for role in sorted(roles - flow_roles):
+        if scope == "feature" and not any(role in screen_roles.get(s, set()) for s in touched):
+            continue
         error("role-no-flow", f"role {role!r} has no flow; nothing shows what this role does")
 
     entity_fields = {}
@@ -267,6 +308,18 @@ def _check(proto_dir, level):
             error("record", f"record #{n} ({ent}): fields {extra} are not on the entity")
         if "owner" in rec and rec["owner"] not in roles:
             error("record", f"record #{n} ({ent}): owner {rec['owner']!r} is not a role")
+
+    if scope == "feature":
+        if not touched:
+            error("no-change", "a feature prototype has no changed or new screen; there is nothing to show")
+        for fl in items["flows"]:
+            steps = fl.get("steps")
+            if isinstance(steps, list) and steps and not touched & set(s for s in steps if isinstance(s, str)):
+                error("flow-untouched", f"flow {fl.get('id')!r} passes no changed or new screen; it shows the app, not the feature")
+        for f in items["features"]:
+            hosts = {s.get("id") for s in items["screens"] if f.get("id") in (s.get("features") or [])}
+            if hosts and not hosts & touched:
+                gap("feature-already-built", f"feature {f.get('id')!r} is served only by existing screens; is it already built?")
 
     for f in items["features"]:
         if f.get("id") not in served and f.get("priority") in ("core", "later"):
@@ -321,7 +374,7 @@ def _check(proto_dir, level):
                     error("flow-control",
                           f"flow {fl.get('id')!r}: screens/{a}.html has no data-go={b!r}, so the journey cannot be clicked through")
 
-    return {"errors": errors, "gaps": gaps, "level": level,
+    return {"errors": errors, "gaps": gaps, "level": level, "scope": scope,
             "counts": {k: len(items[k]) for k in ("roles", "features", "screens", "transitions", "flows")},
             "openQuestions": len(items["openQuestions"])}, None
 
@@ -348,7 +401,7 @@ def main(argv):
     for code, msg in result["gaps"]:
         print(f"GAP {code}: {msg}")
     c = result["counts"]
-    summary = (f"level={level} roles={c['roles']} features={c['features']} screens={c['screens']} "
+    summary = (f"level={level} scope={result['scope']} roles={c['roles']} features={c['features']} screens={c['screens']} "
                f"transitions={c['transitions']} flows={c['flows']} gaps={len(result['gaps'])} "
                f"openQuestions={result['openQuestions']}")
     if result["errors"]:

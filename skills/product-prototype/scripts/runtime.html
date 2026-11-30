@@ -15,6 +15,7 @@
   --pp-accent: var(--color-primary, #3d4451);
   --pp-on-accent: var(--color-on-primary, #ffffff);
   --pp-pin: #d9480f;
+  --pp-change: #1971c2;
 }
 * { box-sizing: border-box; }
 body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--pp-ink); background: var(--pp-paper); }
@@ -51,7 +52,12 @@ svg .node rect { fill: var(--pp-card); stroke: var(--pp-ink); stroke-width: 1.2;
 svg .node.dim rect { stroke: var(--pp-line); fill: var(--pp-paper); }
 svg .node.dim text { fill: var(--pp-mute); }
 svg .node.entry rect { stroke-width: 2.4; }
+svg .node.st-new rect { stroke: var(--pp-change); stroke-width: 2.4; }
+svg .node.st-changed rect { stroke: var(--pp-change); stroke-dasharray: 6 3; stroke-width: 2; }
+svg .node.st-existing rect { stroke: var(--pp-line); }
 svg .node.pinned rect { stroke: var(--pp-pin); }
+.pp-badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; border: 1px solid var(--pp-change); color: var(--pp-change); }
+.pp-badge.existing { border-color: var(--pp-line); color: var(--pp-mute); }
 svg .node { cursor: pointer; }
 svg .edge { fill: none; stroke: var(--pp-mute); stroke-width: 1.2; }
 svg .edge.dim { stroke: var(--pp-line); stroke-dasharray: 4 3; }
@@ -90,7 +96,8 @@ svg .edge.flow { stroke: var(--pp-pin); stroke-width: 2.4; }
   P.screens.forEach(function (s) { screens[s.id] = s; });
   P.roles.forEach(function (r) { roles[r.id] = r; });
   (P.features || []).forEach(function (f) { features[f.id] = f; });
-  var transitions = P.transitions || [], flows = P.flows || [];
+  var transitions = P.transitions || [], flows = P.flows || [], FEATURE = P.scope === "feature";
+  function statusOf(sid) { return screens[sid].status || "new"; }
   var S = { view: "map", role: P.roles[0].id, screen: P.roles[0].entry, state: "default", autoState: false, explicit: false, flow: null, step: 0, pinning: false };
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); };
@@ -161,12 +168,12 @@ svg .edge.flow { stroke: var(--pp-pin); stroke-width: 2.4; }
     });
     P.screens.forEach(function (s) {
       var p = pos[s.id], pinned = pins.some(function (q) { return q.node === s.id; });
-      var cls = "node" + (canSee(S.role, s.id) ? "" : " dim") + (roles[S.role].entry === s.id ? " entry" : "") + (pinned ? " pinned" : "");
+      var cls = "node" + (canSee(S.role, s.id) ? "" : " dim") + (roles[S.role].entry === s.id ? " entry" : "") + (pinned ? " pinned" : "") + (FEATURE ? " st-" + statusOf(s.id) : "");
       svg += '<g class="' + cls + '" data-node="' + esc(s.id) + '"><rect x="' + p.x + '" y="' + p.y + '" width="' + W + '" height="' + H + '" rx="8"/>' +
         '<text x="' + (p.x + 10) + '" y="' + (p.y + 22) + '" font-weight="600">' + esc(s.title || s.id) + "</text>" +
-        '<text x="' + (p.x + 10) + '" y="' + (p.y + 42) + '">' + esc(s.roles.join(" · ")) + "</text></g>";
+        '<text x="' + (p.x + 10) + '" y="' + (p.y + 42) + '">' + esc(s.roles.join(" · ") + (FEATURE ? " · " + statusOf(s.id) : "")) + "</text></g>";
     });
-    stage.innerHTML = '<div class="pp-bar">Screens are nodes, arrows are transitions. Dimmed: hidden from “' + esc(roles[S.role].title || S.role) + '”. Thick border: this role’s entry.</div>' + svg + "</svg>";
+    stage.innerHTML = '<div class="pp-bar">Screens are nodes, arrows are transitions. Dimmed: hidden from “' + esc(roles[S.role].title || S.role) + '”. Thick border: this role’s entry.' + (FEATURE ? ' Blue: new · dashed blue: changed · grey: already built.' : "") + '</div>' + svg + "</svg>";
     Array.prototype.forEach.call(stage.querySelectorAll("[data-node]"), function (g) {
       g.addEventListener("click", function () {
         var id = g.getAttribute("data-node");
@@ -195,7 +202,7 @@ svg .edge.flow { stroke: var(--pp-pin); stroke-width: 2.4; }
 
   function renderScreen(stage) {
     var s = screens[S.screen], states = s.states || ["default"];
-    var head = '<div class="pp-bar"><strong>' + esc(s.title || s.id) + "</strong> · state:";
+    var head = '<div class="pp-bar"><strong>' + esc(s.title || s.id) + "</strong>" + (FEATURE ? ' <span class="pp-badge ' + statusOf(s.id) + '">' + statusOf(s.id) + "</span>" : "") + " · state:";
     states.forEach(function (st) { head += ' <button data-pp-state="' + esc(st) + '"' + (st === S.state ? ' class="on"' : "") + ">" + esc(st) + "</button>"; });
     if (S.autoState) head += " (shown because this role has no records)";
     head += "</div>";
@@ -215,7 +222,7 @@ svg .edge.flow { stroke: var(--pp-pin); stroke-width: 2.4; }
       var feats = (s.features || []).map(function (f) { return "<li>" + esc(features[f] ? features[f].title : f) + "</li>"; }).join("");
       var ways = out(S.role, s.id).map(function (t) { return '<button data-go="' + esc(t.to) + '">' + esc(t.label) + " → " + esc(screens[t.to].title || t.to) + "</button>"; }).join(" ");
       body.innerHTML = '<div class="pp-card"><h3>' + esc(s.title || s.id) + "</h3>" + (s.purpose ? "<p>" + esc(s.purpose) + "</p>" : "") +
-        (feats ? "<p>Serves:</p><ul>" + feats + "</ul>" : "") + "<p>States: " + esc(states.join(", ")) + "</p><p>" + (ways || "<em>no way out for this role</em>") + "</p></div>";
+        (feats ? "<p>Serves:</p><ul>" + feats + "</ul>" : "") + (s.code && s.code.length ? "<p>Built today in: " + s.code.map(function (c) { return "<code>" + esc(c) + "</code>"; }).join(", ") + "</p>" : "") + "<p>States: " + esc(states.join(", ")) + "</p><p>" + (ways || "<em>no way out for this role</em>") + "</p></div>";
     }
     stage.innerHTML = head;
     stage.appendChild(body);

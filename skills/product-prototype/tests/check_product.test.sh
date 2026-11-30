@@ -28,7 +28,7 @@ expect() {
 echo "check_product.py"
 
 fresh; run "$D"
-expect "valid prototype passes" 0 '^CHECK OK level=L1 roles=2 features=3 screens=4 transitions=4 flows=2'
+expect "valid prototype passes" 0 '^CHECK OK level=L1 scope=app roles=2 features=3 screens=4 transitions=4 flows=2'
 if grep -q '^ERROR' <<<"$OUT"; then bad "valid prototype has no ERROR" "$OUT"; else ok "valid prototype has no ERROR"; fi
 expect "open questions are counted" 0 'openQuestions=1'
 
@@ -173,6 +173,94 @@ fresh; mutate "$D" 'p["screens"]="dashboard"'
 run "$D" --level L0
 expect "a kind that is not a list fails, it is not skipped" 1 "^ERROR shape: screens must be a list"
 
+echo " feature scope"
+ffresh() { n=$((n+1)); R="$TMP/r$n"; make_feature_fixture "$R"; D="$R/docs/export-csv/prototype"; }
+
+ffresh; run "$D"
+expect "a valid feature prototype passes" 0 '^CHECK OK level=L1 scope=feature roles=1 features=1 screens=3'
+if grep -q '^ERROR' <<<"$OUT"; then bad "a valid feature prototype has no ERROR" "$OUT"; else ok "a valid feature prototype has no ERROR"; fi
+
+ffresh; mutate "$D" 'del p["request"]'
+run "$D"
+expect "a feature prototype with no request fails" 1 "^ERROR request:"
+
+ffresh; mutate "$D" 'del p["screens"][2]["status"]'
+run "$D"
+expect "a feature screen with no status fails" 1 "^ERROR screen-status: screen 'export'"
+
+fresh; run "$D"
+expect "an app prototype needs no status, it defaults to new" 0 '^CHECK OK level=L1 scope=app'
+
+ffresh; mutate "$D" 'del p["screens"][1]["code"]'
+run "$D"
+expect "a changed screen citing no code fails" 1 "^ERROR code: screen 'invoices' is changed but cites no code"
+
+ffresh; mutate "$D" 'p["screens"][0]["code"]=["src/pages/SignIn.tsx"]'
+run "$D"
+expect "a cited file that does not exist fails" 1 "^ERROR code: screen 'login': cited 'src/pages/SignIn.tsx' is not a file inside the repository"
+
+ffresh; mutate "$D" 'p["screens"][0]["code"]=["../outside.txt"]'
+touch "$TMP/outside.txt"
+run "$D"
+expect "a cited path outside the repository fails" 1 "^ERROR code: screen 'login': cited '../outside.txt' is not a file inside the repository"
+
+ffresh; mutate "$D" 'p["screens"][0]["code"]=["src/pages"]'
+run "$D"
+expect "a cited directory is not a citation" 1 "^ERROR code: screen 'login': cited 'src/pages' is not a file"
+
+ffresh; mutate "$D" "p['screens'][0]['code']=['$R/src/pages/Login.tsx']"
+run "$D"
+expect "an absolute citation fails, it breaks in another checkout" 1 "^ERROR code: screen 'login': cited '/.*Login.tsx' is not a file inside the repository"
+
+ffresh; mutate "$D" 'p["screens"][0]["code"]=["src/pages/Lo\u0000gin.tsx"]'
+run "$D"
+expect "a citation with a NUL byte is an error, not a traceback" 1 "^ERROR code: screen 'login': cited"
+
+ffresh; mutate "$D" 'p["screens"][2]["code"]="src/pages/Export.tsx"'
+run "$D"
+expect "code that is not a list fails on a new screen too" 1 "^ERROR code: screen 'export': code must be a non-empty list"
+
+ffresh; mutate "$D" 'p["flows"]=[{"id":"inline","title":"Admin exports in place","role":"admin","steps":["invoices"],"source":"answered"}]'
+run "$D"
+expect "a one-step flow on a changed screen passes under --feature" 0 '^CHECK OK level=L1 scope=feature'
+
+ffresh; mutate "$D" 'p["flows"].append({"id":"look","title":"Admin signs in","role":"admin","steps":["login"],"source":"repo"})'
+run "$D"
+expect "a one-step flow on an existing screen fails" 1 "^ERROR flow: flow 'look': needs at least two steps"
+
+fresh; mutate "$D" 'p["flows"].append({"id":"one","title":"Look","role":"admin","steps":["dashboard"],"source":"answered"})'
+run "$D"
+expect "a one-step flow fails in an app prototype" 1 "^ERROR flow: flow 'one': needs at least two steps"
+
+ffresh; mutate "$D" 'p["roles"].append({"id":"member","title":"Member","entry":"login","source":"repo"}); p["screens"][0]["roles"].append("member"); p["transitions"][0]["roles"]=["admin"]'
+run "$D"
+expect "a context-only role needs no flow under --feature" 0 '^CHECK OK level=L1 scope=feature roles=2'
+
+ffresh; mutate "$D" 'p["roles"].append({"id":"member","title":"Member","entry":"login","source":"repo"}); p["screens"][0]["roles"].append("member"); p["screens"][1]["roles"].append("member"); p["transitions"][0]["roles"]=["admin","member"]'
+run "$D"
+expect "a role that sees the change still needs a flow" 1 "^ERROR role-no-flow: role 'member'"
+
+ffresh; rm -r "$R/.git"
+run "$D"
+expect "cited code outside any git repository fails" 1 "^ERROR code: screen 'login' cites code, but .* is not inside a git repository"
+
+ffresh; mutate "$D" 'p["screens"][2]["status"]="existing"; p["screens"][2]["code"]=["src/pages/Login.tsx"]; p["screens"][1]["status"]="existing"'
+run "$D"
+expect "a feature with no changed or new screen fails" 1 "^ERROR no-change:"
+
+ffresh; mutate "$D" 'p["screens"][1]["status"]="existing"; p["flows"].append({"id":"sign-in","title":"Sign in","role":"admin","steps":["login","invoices"],"source":"repo"})'
+run "$D"
+expect "a flow that never reaches the change fails" 1 "^ERROR flow-untouched: flow 'sign-in'"
+
+ffresh; mutate "$D" 'p["features"].append({"id":"sign-in","title":"Sign in","priority":"core","source":"repo"}); p["screens"][0]["features"]=["sign-in"]'
+run "$D"
+expect "a feature served only by existing screens is a GAP" 0 "^GAP feature-already-built: feature 'sign-in'"
+
+ffresh; mutate "$D" 'p["scope"]="module"'
+run "$D"
+expect "an unknown scope fails" 1 "^ERROR scope:"
+
+echo " input"
 fresh; printf '{not json' > "$D/product.json"
 run "$D"
 expect "unreadable JSON exits 2" 2 '^CHECK UNREADABLE: product.json is not readable JSON'

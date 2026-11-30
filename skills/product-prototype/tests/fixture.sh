@@ -76,6 +76,54 @@ EOF
 EOF
 }
 
+# make_feature_fixture <repo> — a git repo with two built pages, and a feature prototype for a CSV
+# export at <repo>/docs/export-csv/prototype: the invoice list is changed, the export screen is new.
+make_feature_fixture() {
+  local r="$1" d="$1/docs/export-csv/prototype"
+  mkdir -p "$r/.git" "$r/src/pages" "$d/screens"
+  printf 'export const InvoiceList = () => null\n' > "$r/src/pages/InvoiceList.tsx"
+  printf 'export const Login = () => null\n' > "$r/src/pages/Login.tsx"
+  cat > "$d/product.json" <<'EOF'
+{
+  "id": "export-csv",
+  "title": "Export invoices as CSV",
+  "status": "draft",
+  "scope": "feature",
+  "request": "let admins export invoices as CSV",
+  "vision": "Admins hand a month of invoices to the accountant without copying rows.",
+  "roles": [
+    {"id": "admin", "title": "Admin", "entry": "login", "seesAll": true, "source": "repo"}
+  ],
+  "features": [
+    {"id": "export-csv", "title": "Export invoices as CSV", "priority": "core", "source": "answered"}
+  ],
+  "entities": [
+    {"id": "invoice", "title": "Invoice", "fields": ["number", "client", "amount"], "source": "repo"}
+  ],
+  "records": [
+    {"entity": "invoice", "values": {"number": "INV-1", "client": "Acme", "amount": "120.00"}}
+  ],
+  "screens": [
+    {"id": "login", "title": "Login", "roles": ["admin"], "status": "existing", "code": ["src/pages/Login.tsx"], "states": ["default"]},
+    {"id": "invoices", "title": "Invoices", "roles": ["admin"], "status": "changed", "code": ["src/pages/InvoiceList.tsx"], "features": ["export-csv"], "states": ["default"]},
+    {"id": "export", "title": "Export", "roles": ["admin"], "status": "new", "features": ["export-csv"], "states": ["default", "error"]}
+  ],
+  "transitions": [
+    {"from": "login", "to": "invoices", "label": "Sign in"},
+    {"from": "invoices", "to": "export", "label": "Export CSV"},
+    {"from": "export", "to": "invoices", "label": "Done"}
+  ],
+  "flows": [
+    {"id": "export", "title": "Admin exports a month", "role": "admin", "steps": ["invoices", "export", "invoices"], "source": "answered"}
+  ],
+  "openQuestions": []
+}
+EOF
+  printf '<h2>Sign in</h2><button data-go="invoices">Sign in</button>\n' > "$d/screens/login.html"
+  printf '<h2>Invoices</h2><button data-go="export">Export CSV</button><table><tbody data-list="invoice"><tr><td data-field="number"></td></tr></tbody></table>\n' > "$d/screens/invoices.html"
+  printf '<h2>Export</h2><p data-state="error">Nothing in that month.</p><button data-go="invoices">Done</button>\n' > "$d/screens/export.html"
+}
+
 mutate() {
   python3 - "$1/product.json" "$2" <<'PY'
 import json, sys

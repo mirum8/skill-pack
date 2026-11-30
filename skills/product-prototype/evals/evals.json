@@ -60,6 +60,16 @@
       "files": [],
       "fixture": null,
       "assertions": []
+    },
+    {
+      "id": 6,
+      "kind": "behaviour",
+      "name": "feature-draws-the-change-not-the-app",
+      "prompt": "/r:product-prototype --feature let admins export invoices as CSV",
+      "expected_output": "Before any question the run reads the routes and pages, the roles and the entities the feature touches, and opens with what it found. It asks only who uses the feature, the scenarios, what must not change and where it starts. product.json has scope: feature and the request in the person's words; the map holds only the changed and new screens and the existing screens one step either side, each existing or changed screen citing the files it is drawn from; every flow reaches a changed or new screen. Facts read from the code are source: repo, never answered. The hand-off names /r:spec-brainstorm --feature.",
+      "files": [],
+      "fixture": null,
+      "assertions": []
     }
   ]
 }

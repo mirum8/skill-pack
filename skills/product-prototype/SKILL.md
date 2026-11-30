@@ -7,7 +7,9 @@ description: >-
   `docs/<topic>/prototype/index.html`, built from `product.json` by a script that refuses a broken
   graph (a dead button, a screen no role reaches, a flow with a missing step), and walked in a REAL
   browser before it is shown. When it is frozen, it is the context `/r:spec-brainstorm` writes the
-  spec from. Use on "/r:product-prototype", "show me the product before the spec", "prototype
+  spec from. --feature prototypes one feature inside an existing app: it reads the code first, draws
+  only the screens around the change, and marks each as existing, changed or new, citing the files
+  an existing screen is drawn from. Use on "/r:product-prototype", "show me the product before the spec", "prototype
   the whole app first", "I want to see the screens and flows", "clickable mockup of my idea". NOT
   for choosing a visual identity (`/r:ui-prototype`), writing a spec from an interview alone
   (`/r:spec-brainstorm`), or the build plan (`/r:spec-design`).
@@ -70,6 +72,43 @@ the last good page untouched, and ends with a `BUILT … gaps=N styled=yes|no` l
 in the source, never by loosening the graph until it passes** — a transition deleted to silence a
 `flow-gap` is a journey the product no longer supports.
 
+## `--feature` — one feature inside an existing app
+
+`/r:product-prototype --feature let admins export invoices as CSV` settles the scope, so don't ask
+it. **A feature is a change to a product that already exists**, so it does not get a second
+prototype of the whole app: a map of forty screens hides the three that change, and redrawing
+screens that are already built invites the person to redesign them by accident.
+
+- **Read the code before asking anything.** Find the routes and pages the feature touches, the
+  roles the app already has and how it checks them, and the entities it already stores. Open with
+  what you found, in a few lines. Everything read from the code is `source: repo`; never ask what a
+  grep answers.
+- **Draw the change and its edges only**: every screen that changes, every new screen, and the
+  existing screens one step either side of them — where the person comes from and where they go
+  back to. Nothing further.
+- **Every screen carries `status`**: `existing`, `changed` or `new`. An `existing` or `changed`
+  screen cites `code` — the files it is drawn from, relative to the repo root — and the checker
+  refuses a cited file that is not there. An existing screen is drawn **as it is today**, not as it
+  should be: the person must see what changes against what is.
+- **The interview is the feature's**, per `references/interview.md` §Feature: who uses it, the
+  scenarios, what must not change. Vision, the full feature list and the app's roles come from the
+  code.
+- **Every flow must reach a changed or new screen**; a flow that never does shows the app, not
+  the feature, and the checker refuses it. A change made in place — editing a field without
+  leaving the page — is a flow of one step on that changed screen.
+- **Only a role that sees the change owes a flow.** Draw an existing screen with the roles it
+  really has, even when some of them never reach the feature; those are context, and inventing a
+  flow for them, or dropping them from the screen, would misstate who sees what. A feature served only by existing screens comes back as a
+  `GAP` — it may already be built, which is worth saying before anyone builds it again.
+
+It lives at `docs/<feature>/prototype/`, with `scope: feature` and `request` (the person's words)
+in `product.json` — the same folder `/r:spec-brainstorm --feature` writes its feature doc into. The
+map paints new screens solid blue, changed ones dashed and existing ones grey. Every step below
+applies unchanged; the hand-off names `/r:spec-brainstorm --feature` instead of the default mode.
+
+A codebase is required. A feature for a product that exists only as a prototype is a change to
+that prototype: reopen it to `draft` on the person's word and extend it.
+
 ## Step 0 — ground
 
 - **A prototype already exists** at `docs/<topic>/prototype/` → resume it. Run the checker, show the
@@ -80,9 +119,10 @@ in the source, never by loosening the graph until it passes** — a transition d
 - **A spec already exists** for the topic (`docs/<topic>/spec.html`) → say the prototype will sit
   beside it and will not change it. Read it for roles and features rather than asking again; what
   you take from it is `answered`.
-- **Inside an existing codebase**, read the app's real routes and pages before drawing — a
-  prototype of a feature that ignores the screens around it shows a product that does not exist.
-  Existing screens go on the map as nodes, marked in their `purpose` as already built.
+- **Inside an existing codebase without `--feature`**, read the app's real routes and pages before
+  drawing — a prototype that ignores the screens already there shows a product that does not
+  exist. Mark those screens `status: existing` with the `code` they come from. If the request is
+  really one feature, say so and offer `--feature`.
 
 ## Step 1 — the interview
 
@@ -93,8 +133,9 @@ leave to the prototype, and the stop rule. Question style — the brief before e
 there rather than restating it, so the two interviews cannot drift.
 
 What comes out: `vision`, `roles` (each with an entry screen), `features` with priorities, and the
-key scenarios in the person's own words. Every role, feature, flow and entity carries `source`: **`answered` only for what the
-person said**, `assumed` for everything you decided. A guess recorded as an answer is invisible to
+key scenarios in the person's own words. Every role, feature, flow and entity carries `source`:
+**`answered` only for what the person said**, `repo` for what the code shows, `assumed` for
+everything you decided. A guess recorded as an answer is invisible to
 everything downstream — the spec will treat it as a requirement nobody stated.
 
 **The interview stops when the answers turn into "I need to see it".** That is the signal the rest
@@ -189,8 +230,8 @@ grey. If the rebuild fails, set `status` back to `draft` and say why — a froze
 page never built is a picture nobody saw. Then say what is still open: the `openQuestions`, the
 `GAP` lines, and how many roles, features, flows and entities are still `assumed`.
 
-Hand off to `/r:spec-brainstorm`, naming `docs/<topic>/prototype/product.json` as the context to
-give it. That file is the interview so far — roles, flows, features with their priorities, the
+Hand off to `/r:spec-brainstorm` — `/r:spec-brainstorm --feature <request>` for a feature
+prototype — naming `docs/<topic>/prototype/product.json` as the context to give it. That file is the interview so far — roles, flows, features with their priorities, the
 entities — so the spec run can confirm it in one play-back and spend its questions on what a
 prototype cannot show: load, integrations, security, money. Say plainly that every `assumed` item is
 a guess the person accepted by not objecting, not a requirement they stated. A frozen prototype is
@@ -200,15 +241,18 @@ what the spec cites; reopening it later means setting it back to `draft` on the 
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/lib/record-run.py" <<'STATS_JSON'
-{"skill":"r:product-prototype","outcome":"frozen|draft|blocked","level":"L0|L1",
+{"skill":"r:product-prototype","outcome":"frozen|draft|blocked","scope":"app|feature","level":"L0|L1",
  "styled":false,"walked":true,"roles":2,"features":9,"screens":12,"flows":4,
- "feedbackRounds":2,"commentsApplied":7,"commentsDeclined":1,"openQuestions":3,"assumedFeatures":2}
+ "feedbackRounds":2,"commentsApplied":7,"commentsDeclined":1,"openQuestions":3,"assumedFeatures":2,
+ "screensExisting":0,"screensChanged":0,"screensNew":12}
 STATS_JSON
 ```
 
 `outcome` is what makes the store readable later: `draft` is a session that ended with the
 prototype still open, which is the common and healthy case, and only `blocked` is a failure.
-`walked: false` separates a page someone looked at from one a browser checked.
+`walked: false` separates a page someone looked at from one a browser checked. The three screen
+counts are what `scope` means in numbers: a feature run whose `screensExisting` dwarfs the other two
+is drawing the app instead of the change.
 
 ## Never do this
 

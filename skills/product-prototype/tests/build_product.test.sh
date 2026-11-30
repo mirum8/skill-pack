@@ -31,7 +31,7 @@ PY
 echo "build_product.py"
 
 fresh; run "$D"
-if [[ $RC -eq 0 && -f "$D/index.html" ]] && grep -qE "^BUILT .*index.html level=L1 roles=2 screens=4 transitions=4 flows=2 .*styled=no$" <<<"$OUT"; then
+if [[ $RC -eq 0 && -f "$D/index.html" ]] && grep -qE "^BUILT .*index.html level=L1 scope=app roles=2 screens=4 transitions=4 flows=2 .*styled=no$" <<<"$OUT"; then
   ok "a valid prototype builds"
 else
   bad "a valid prototype builds" "rc=$RC $OUT"
@@ -150,6 +150,23 @@ if [[ $RC -eq 0 ]] && grep -q '^GAP feature-unserved' <<<"$OUT" && grep -q 'gaps
   ok "gaps are printed and still build"
 else
   bad "gaps are printed and still build" "rc=$RC $OUT"
+fi
+
+R="$TMP/feature"; make_feature_fixture "$R"; D="$R/docs/export-csv/prototype"
+run "$D"
+P=$(embedded "$D/index.html" pp-product)
+if [[ $RC -eq 0 ]] && grep -q 'scope=feature' <<<"$OUT" && python3 -c 'import json,sys; p=json.loads(sys.argv[1]); assert [s["status"] for s in p["screens"]]==["existing","changed","new"]; assert p["screens"][0]["code"]==["src/pages/Login.tsx"]' "$P" 2>/dev/null; then
+  ok "a feature prototype builds with each screen's status and cited code"
+else
+  bad "a feature prototype builds with each screen's status and cited code" "rc=$RC $OUT"
+fi
+mutate "$D" 'p["screens"][0]["code"]=["src/pages/Gone.tsx"]'
+cp "$D/index.html" "$TMP/feature-before.html"
+run "$D"
+if [[ $RC -eq 1 ]] && cmp -s "$D/index.html" "$TMP/feature-before.html" && grep -q '^ERROR code:' <<<"$OUT"; then
+  ok "a feature screen citing missing code refuses the build"
+else
+  bad "a feature screen citing missing code refuses the build" "rc=$RC $OUT"
 fi
 
 run "$TMP/nowhere"
