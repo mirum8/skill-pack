@@ -31,7 +31,7 @@ PY
 echo "build_product.py"
 
 fresh; run "$D"
-if [[ $RC -eq 0 && -f "$D/index.html" ]] && grep -qE "^BUILT .*index.html level=L1 scope=app roles=2 screens=4 transitions=4 flows=2 .*styled=no$" <<<"$OUT"; then
+if [[ $RC -eq 0 && -f "$D/index.html" ]] && grep -qE "^BUILT .*index.html level=L1 scope=app roles=2 screens=4 transitions=4 flows=2 .*styled=no theme=no$" <<<"$OUT"; then
   ok "a valid prototype builds"
 else
   bad "a valid prototype builds" "rc=$RC $OUT"
@@ -57,7 +57,7 @@ else
   ok "the page loads nothing from the network"
 fi
 
-if grep -qE '__(TITLE|PRODUCT|FRAGMENTS|LEVEL)__|/\*__TOKENS__\*/' "$D/index.html"; then
+if grep -qE '__(TITLE|PRODUCT|FRAGMENTS|LEVEL)__|/\*__(TOKENS|THEME)__\*/' "$D/index.html"; then
   bad "no template slot is left unfilled" "$(grep -oE '__[A-Z]+__' "$D/index.html" | sort -u)"
 else
   ok "no template slot is left unfilled"
@@ -127,11 +127,30 @@ fi
 
 fresh; printf ':root {\n  --color-primary: #855300;\n  --color-surface: #f9f9ff;\n}\n' > "$TMP/tokens.css"
 run "$D" --tokens "$TMP/tokens.css"
-if [[ $RC -eq 0 ]] && grep -q -- '--color-primary: #855300;' "$D/index.html" && grep -q 'styled=yes$' <<<"$OUT"; then
+if [[ $RC -eq 0 ]] && grep -q -- '--color-primary: #855300;' "$D/index.html" && grep -q 'styled=yes theme=no$' <<<"$OUT"; then
   ok "--tokens inlines the design tokens"
 else
   bad "--tokens inlines the design tokens" "rc=$RC $OUT"
 fi
+
+fresh; printf '#pp-body h2 { letter-spacing: -0.02em; }\n' > "$D/theme.css"
+run "$D"
+if [[ $RC -eq 0 ]] && grep -q 'theme=yes$' <<<"$OUT" && python3 - "$D/index.html" <<'PY2'
+import re, sys
+html = open(sys.argv[1]).read()
+base = html.index("</style>")
+theme = html.index("#pp-body h2 { letter-spacing: -0.02em; }")
+assert re.search(r'<style id="pp-theme">\s*#pp-body h2', html) and theme > base
+PY2
+then ok "theme.css is inlined after the base styles, so it can override them"; else bad "theme.css is inlined after the base styles, so it can override them" "rc=$RC $OUT"; fi
+
+fresh; printf 'header { display: none; }\n' > "$D/theme.css"
+run "$D"
+if [[ $RC -eq 1 && ! -f "$D/index.html" ]] && grep -q '^ERROR theme:' <<<"$OUT"; then ok "a theme that would hide the page's controls refuses the build"; else bad "a theme that would hide the page's controls refuses the build" "rc=$RC $OUT"; fi
+
+fresh; printf '@import url("https://fonts.googleapis.com/css2?family=Inter");\n' > "$D/theme.css"
+run "$D"
+if [[ $RC -eq 1 && ! -f "$D/index.html" ]] && grep -q '^ERROR network: theme.css' <<<"$OUT"; then ok "a web font in theme.css refuses the build"; else bad "a web font in theme.css refuses the build" "rc=$RC $OUT"; fi
 
 fresh; printf 'body { color: red; }\n' > "$TMP/notokens.css"
 run "$D" --tokens "$TMP/notokens.css"

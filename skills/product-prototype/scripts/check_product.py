@@ -33,6 +33,60 @@ SCOPES = {"app", "feature"}
 SCREEN_STATUSES = {"existing", "changed", "new"}
 STATUSES = {"draft", "frozen"}
 LEVELS = {"L0", "L1"}
+REMOTE_RE = re.compile(r"^\s*(?:[a-z][a-z0-9+.-]*:)?//", re.I)
+URL_ATTRS = {"src", "href", "poster", "action", "formaction", "data", "background", "xlink:href"}
+CSS_COMMENT_RE = re.compile(r"/\*.*?\*/", re.S)
+CSS_URL_RE = re.compile(r"""url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]*))""", re.I)
+IMAGE_SET_RE = re.compile(r"image-set\(([^)]*)\)", re.I)
+QUOTED_RE = re.compile(r"""["']([^"']*)["']""")
+VAR_NO_FALLBACK_RE = re.compile(r"var\(\s*--[\w-]+\s*\)")
+
+
+def remote(url):
+    return bool(REMOTE_RE.match(url or ""))
+
+
+def css_remote(css):
+    css = CSS_COMMENT_RE.sub("", css)
+    if re.search(r"@import\b", css, re.I):
+        return True
+    for m in CSS_URL_RE.finditer(css):
+        if remote(next(g for g in m.groups() if g is not None)):
+            return True
+    return any(remote(u) for m in IMAGE_SET_RE.finditer(css) for u in QUOTED_RE.findall(m.group(1)))
+
+
+def srcset_remote(value):
+    return any(remote(part.strip().split()[0]) for part in (value or "").split(",") if part.strip())
+
+
+def theme_problems(css):
+    """Selectors that escape #pp-body, and var() references with no fallback."""
+    css = CSS_COMMENT_RE.sub("", css)
+    problems, stack, buf = [], [], ""
+    for ch in css:
+        if ch == "{":
+            prelude = buf.strip()
+            buf = ""
+            inside_keyframes = any(s.startswith("@") and "keyframes" in s.lower() for s in stack)
+            if not prelude.startswith("@") and not inside_keyframes and not any(
+                    s.startswith("@font-face") for s in stack):
+                for sel in (x.strip() for x in prelude.split(",")):
+                    if sel and not re.match(r"#pp-body(?![\w-])", sel):
+                        problems.append(f"selector {sel!r} is not scoped under #pp-body")
+            stack.append(prelude)
+        elif ch == "}":
+            if stack:
+                stack.pop()
+            buf = ""
+        elif ch == ";" and not stack:
+            buf = ""
+        else:
+            buf += ch
+    for m in VAR_NO_FALLBACK_RE.finditer(css):
+        problems.append(f"{m.group(0)} has no fallback value, so it vanishes when the build has no tokens")
+    return problems
+
 KINDS = ("roles", "features", "entities", "records", "screens", "transitions", "flows",
          "openQuestions")
 
@@ -46,6 +100,12 @@ class Fragment(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.go, self.lists, self.fields, self.states = [], [], [], []
         self.open = []
+        self.network = False
+        self.in_style = False
+
+    def handle_data(self, data):
+        if self.in_style and css_remote(data):
+            self.network = True
 
     def _list(self):
         for _, entity in reversed(self.open):
@@ -55,6 +115,11 @@ class Fragment(HTMLParser):
 
     def _attrs(self, tag, attrs):
         a = dict(attrs)
+        for name, value in attrs:
+            name = name.lower()
+            if (name in URL_ATTRS and remote(value)) or (name in ("srcset", "imagesrcset") and srcset_remote(value)) \
+                    or (name == "style" and css_remote(value or "")):
+                self.network = True
         if "data-go" in a:
             self.go.append(a["data-go"] or "")
         if "data-field" in a:
@@ -68,6 +133,8 @@ class Fragment(HTMLParser):
         return entity
 
     def handle_starttag(self, tag, attrs):
+        if tag == "style":
+            self.in_style = True
         entity = self._attrs(tag, attrs)
         if tag not in VOID:
             self.open.append((tag, entity))
@@ -76,6 +143,8 @@ class Fragment(HTMLParser):
         self._attrs(tag, attrs)
 
     def handle_endtag(self, tag):
+        if tag == "style":
+            self.in_style = False
         for i in range(len(self.open) - 1, -1, -1):
             if self.open[i][0] == tag:
                 del self.open[i:]
@@ -326,6 +395,17 @@ def _check(proto_dir, level):
             gap("feature-unserved",
                 f"{f.get('priority')} feature {f.get('id')!r} ({f.get('title', '')}) has no screen")
 
+    theme = proto_dir / "theme.css"
+    if theme.is_file():
+        try:
+            css = theme.read_text(encoding="utf-8")
+            if css_remote(css):
+                error("network", "theme.css loads something from the network (a web font, an @import); use system fonts")
+            for problem in theme_problems(css):
+                error("theme", f"theme.css: {problem}")
+        except (OSError, UnicodeDecodeError) as e:
+            error("theme", f"theme.css is unreadable: {e}")
+
     for q in items["openQuestions"]:
         if q.get("screen") is not None and q.get("screen") not in screens:
             error("question", f"open question {q.get('id')!r}: screen {q.get('screen')!r} does not exist")
@@ -342,9 +422,12 @@ def _check(proto_dir, level):
             p = Fragment()
             try:
                 p.feed(frag_path.read_text(encoding="utf-8"))
+                p.close()
             except (OSError, UnicodeDecodeError) as e:
                 error("fragment", f"screens/{sid}.html is unreadable: {e}")
                 continue
+            if p.network:
+                error("network", f"screens/{sid}.html loads something from the network; the page must work offline")
             controls[sid] = set(p.go)
             for target in p.go:
                 if target not in out_of.get(sid, set()):

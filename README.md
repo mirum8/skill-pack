@@ -144,6 +144,7 @@ no review at all.
 | `gh` (authenticated) | `task-run` issue sources and PRs; `issues-fix` against GitHub | GitHub stops being one of the sources |
 | `codex` plugin | `code-adversarial`, and the **default fixer** in `task-review` (see below) | the review step is recorded as **skipped** and named; the fixers fall back to Claude and say so |
 | `tmux` | driving a **terminal** app in a real pty — `test-app-create`'s TUI track and `task-review` Step 8 on a `tui` surface | the TUI checks are recorded as **not run** and named, and that track is reported blocked rather than clean; web and command-line projects are unaffected |
+| `frontend-design` skill (Anthropic's `frontend-design` plugin) | the design rubric `task-run`'s UI phase designs against, and `product-prototype` loads before drawing any screen | `product-prototype` names the skip and draws on its neutral base styles |
 | `show-me` skill | `diff-explain` draws every view with it — `npx skills add humanlayer/skills --skill show-me` | `diff-explain` stops and names it; nothing else uses it |
 | `herdr` | `--herdr` on `plan-run` and `issues-fix` — a worktree and a watchable session per unit, however many run at once | the flag stops and names it; both skills run their serial path and lose no coverage, only wall-clock |
 

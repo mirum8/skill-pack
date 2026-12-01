@@ -149,10 +149,13 @@ flowchart TD
 
 - **SB-product-prototype-014** — The page is self-contained and loads nothing from the network: a
   prototype that needs a CDN renders blank offline or on a LAN, which reads exactly like a broken
-  product.
-  *States it:* `skills/product-prototype/scripts/build_product.py`
-  *Enforced by:* `skills/product-prototype/scripts/runtime.html`
-  *Tested by:* `skills/product-prototype/tests/build_product.test.sh`
+  product. The checker parses the markup and the CSS and refuses a remote `src`, `href`, `srcset`
+  candidate, `style`, `url()` or `image-set()` candidate, or any `@import`, in a fragment or in
+  `theme.css`, so a web font cannot slip in through the design; a URL in a comment or in text is
+  inert and passes.
+  *States it:* `skills/product-prototype/scripts/build_product.py`, `skills/product-prototype/references/product-format.md`
+  *Enforced by:* `skills/product-prototype/scripts/runtime.html`, `skills/product-prototype/scripts/check_product.py`
+  *Tested by:* `skills/product-prototype/tests/build_product.test.sh`, `skills/product-prototype/tests/check_product.test.sh`
 
 - **SB-product-prototype-015** — Every screen, transition, role and fragment reaches the page, and
   the data is embedded with every `<` escaped, so text looking like a template slot, a closing
@@ -163,8 +166,8 @@ flowchart TD
   *Tested by:* `skills/product-prototype/tests/build_product.test.sh`
 
 - **SB-product-prototype-016** — `--tokens` inlines a css-vars export of the project's `DESIGN.md`;
-  a file with no custom properties, or a missing one, exits 2. Without it the page is grey on
-  purpose, so the person judges the product rather than the colours.
+  a file with no custom properties, or a missing one, exits 2. `theme.css`, when present, is inlined
+  after the page's base styles so it can override them.
   *States it:* `skills/product-prototype/SKILL.md`
   *Enforced by:* `skills/product-prototype/scripts/build_product.py`
   *Tested by:* `skills/product-prototype/tests/build_product.test.sh`
@@ -245,9 +248,11 @@ flowchart TD
   *Enforced by:* —
   *Tested by:* —
 
-- **SB-product-prototype-027** — Styling happens only when a root `DESIGN.md` exists and the person
-  asks; it goes through `/r:ui-prototype`'s `designmd.sh export`, and its skip (exit 4) keeps the
-  page grey. No palette is invented here.
+- **SB-product-prototype-027** — A root `DESIGN.md` sets the prototype's colours and type by default,
+  through `/r:ui-prototype`'s `designmd.sh export` and `--tokens`, resolved before the first L1
+  build and passed to every build after, so the page walked and shown is already in that identity; its skip (exit 4) builds without
+  them and says the project's identity was not applied. Without a `DESIGN.md` the prototype's
+  direction is its own, never a decision about the project's look.
   *States it:* `skills/product-prototype/SKILL.md`
   *Enforced by:* `skills/ui-prototype/scripts/designmd.sh`
   *Tested by:* —
@@ -316,7 +321,33 @@ flowchart TD
   *Enforced by:* —
   *Tested by:* —
 
+## Design
+
+- **SB-product-prototype-036** — **The `frontend-design` skill is loaded before the first fragment**
+  on every run that draws screens: a screen with no hierarchy gets "it looks unfinished" instead of
+  the product feedback the prototype exists to collect. Not installed is a named skip, recorded as
+  `designSkill: "skipped"`, and never imitated from memory.
+  *States it:* `skills/product-prototype/SKILL.md`
+  *Enforced by:* —
+  *Tested by:* —
+
+- **SB-product-prototype-037** — Composition is that skill's call; colour and type are not when the
+  project has its own: a root `DESIGN.md` wins, and under `--feature` the existing app's design
+  system wins, because a feature drawn in a second visual language is judged as a redesign. Its
+  styling never removes a `data-go`, `data-list`, `data-field` or `data-state`.
+  *States it:* `skills/product-prototype/SKILL.md`
+  *Enforced by:* `skills/product-prototype/scripts/check_product.py`
+  *Tested by:* `skills/product-prototype/tests/check_product.test.sh`
+
+- **SB-product-prototype-038** — The screens' shared design lives in `theme.css`, inlined after the
+  base styles. Every selector must start with `#pp-body`, inside `@media` too, so the map, panels
+  and toolbar keep working; every `var()` must carry a fallback, so a build without `--tokens` still
+  renders the theme. The checker refuses either, and the build with it.
+  *States it:* `skills/product-prototype/SKILL.md`, `skills/product-prototype/references/product-format.md`
+  *Enforced by:* `skills/product-prototype/scripts/check_product.py`, `skills/product-prototype/scripts/build_product.py`
+  *Tested by:* `skills/product-prototype/tests/check_product.test.sh`, `skills/product-prototype/tests/build_product.test.sh`
+
 ## Prose-only behaviours
 
-16 of 35: SB-product-prototype-002, 003, 004, 012, 019, 020, 021, 023, 025, 026, 028, 029, 030, 031,
-032, 035.
+17 of 38: SB-product-prototype-002, 003, 004, 012, 019, 020, 021, 023, 025, 026, 028, 029, 030, 031,
+032, 035, 036.

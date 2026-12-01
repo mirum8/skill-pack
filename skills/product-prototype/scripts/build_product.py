@@ -11,8 +11,9 @@ unreachable screens as though they were the product.
 The page loads nothing from the network and works from file://. A prototype that needs a CDN
 renders blank offline and on a LAN without internet, which reads exactly like a broken product.
 
---tokens inlines a css-vars export of the project's DESIGN.md; without it the page is a grey
-wireframe on purpose, so the person judges the product rather than the colours.
+theme.css beside product.json, when present, is the screens' own visual design and is inlined after
+the page's neutral base. --tokens inlines a css-vars export of the project's DESIGN.md before both,
+so a theme written against those variables follows the project's identity.
 
 Exit codes:
   0   built; the last line is "BUILT <path> ..."
@@ -73,6 +74,8 @@ def main(argv):
             print("BUILD UNREADABLE: --tokens file holds no CSS custom properties")
             return 2
 
+    theme_path = proto / "theme.css"
+    theme = theme_path.read_text(encoding="utf-8") if theme_path.is_file() else ""
     product = json.loads((proto / "product.json").read_text(encoding="utf-8"))
     fragments = {}
     if level == "L1":
@@ -83,6 +86,7 @@ def main(argv):
     slots = {
         "__TITLE__": title.replace("&", "&amp;").replace("<", "&lt;"),
         "/*__TOKENS__*/": tokens.replace("</", "<\\/"),
+        "/*__THEME__*/": theme.replace("</", "<\\/"),
         "__PRODUCT__": embed(product),
         "__FRAGMENTS__": embed(fragments),
         "__LEVEL__": embed(level),
@@ -96,7 +100,7 @@ def main(argv):
     c = result["counts"]
     print(f"BUILT {out} level={level} scope={result['scope']} roles={c['roles']} screens={c['screens']} "
           f"transitions={c['transitions']} flows={c['flows']} gaps={len(result['gaps'])} "
-          f"styled={'yes' if tokens else 'no'}")
+          f"styled={'yes' if tokens else 'no'} theme={'yes' if theme else 'no'}")
     return 0
 
 

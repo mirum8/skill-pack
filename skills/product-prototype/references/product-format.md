@@ -69,8 +69,27 @@ get to it.
 
 ## Screen fragments — `screens/<id>.html`
 
-Plain HTML, no `<html>`/`<head>`/`<script>`, no external files. The page supplies a neutral
-wireframe style for headings, buttons, tables and inputs; keep inline styling to layout.
+Plain HTML, no `<html>`/`<head>`/`<script>`. The page supplies a neutral base for headings,
+buttons, tables and inputs; the screens' real visual design goes in `theme.css` (below), and a
+fragment carries only what is particular to that screen.
+
+**Nothing loads from the network** — no `src`, `href`, `srcset` candidate or `style` to
+`http(s)://` or `//`, no remote `url()` or `image-set()`, no `@import`. The checker refuses each one,
+in a fragment's markup, its `<style>` or `theme.css`; a remote URL inside an HTML comment or in
+plain text is inert and passes. Use system font stacks,
+inline SVG and `data:` images.
+
+## `theme.css`
+
+Optional, beside `product.json`, inlined by the build after the page's base styles so it can
+override them. The checker holds two rules, and the build refuses a theme that breaks either:
+
+- **Every selector starts with `#pp-body`** — the element each screen renders into — including
+  inside `@media`, so the map, the panels and the toolbar keep working whatever the theme does.
+  `@keyframes` steps and `@font-face` blocks are exempt.
+- **Every `var()` carries a fallback** — `var(--color-primary, #1f3a5f)`. Written against the
+  `DESIGN.md` variables, a theme without the fallback loses those declarations whenever the build
+  runs without `--tokens`.
 
 | attribute | meaning | checked |
 |---|---|---|

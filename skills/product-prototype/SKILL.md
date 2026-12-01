@@ -1,8 +1,8 @@
 ---
 description: >-
   Product first, spec second: interview for the vision, the roles and the full feature list, then
-  build a clickable prototype of the whole product — a node map of every screen and transition, grey
-  wireframe screens with fake data, a role switcher, flow playback and click-to-comment pins — and
+  build a clickable prototype of the whole product — a node map of every screen and transition,
+  screens designed with the frontend-design skill over fake data, a role switcher, flow playback and click-to-comment pins — and
   iterate on it until the person can see the product they mean. One self-contained page at
   `docs/<topic>/prototype/index.html`, built from `product.json` by a script that refuses a broken
   graph (a dead button, a screen no role reaches, a flow with a missing step), and walked in a REAL
@@ -31,9 +31,10 @@ or not at all.
 ## What it is, and what it is not
 
 - It is not `/r:ui-prototype`. That skill picks a **look** — colours, type, spacing, as a
-  `DESIGN.md`. This one builds the **product** — screens, flows, roles, data — in deliberate grey.
-  The two compose: a `DESIGN.md` at the repo root styles this prototype (Step 5), and nothing here
-  writes one.
+  `DESIGN.md`. This one builds the **product** — screens, flows, roles, data — and designs its screens
+  well enough to judge, with `frontend-design`. The two compose: a `DESIGN.md` at the repo root
+  sets this prototype's colours and type (Step 5), and nothing here writes one. Without one, the
+  direction `frontend-design` picks belongs to the prototype, never to the project.
 - It is not a spec. `product.json` holds what the person saw and agreed to; the spec's seven parts,
   its characteristics and its ADRs are `/r:spec-brainstorm`'s job, with this prototype as context.
 - It writes no application code. The prototype is thrown away once the spec exists; what survives
@@ -48,6 +49,7 @@ before writing `product.json` or a fragment.**
 |---|---|---|
 | `product.json` | the single source: vision, roles, features, entities, fake records, screens, transitions, flows, open questions | you |
 | `screens/<id>.html` | one HTML fragment per screen, from L1 on | you |
+| `theme.css` | the screens' shared visual design, scoped to `#pp-body`, inlined by the build | you |
 | `index.html` | the page the person opens | **only** `build_product.py` |
 | `feedback/*.json` | comment exports from the page | the person's browser |
 
@@ -162,6 +164,39 @@ an arrow on L0 costs one line; on L1 it costs a fragment.
 
 ## Step 3 — L1, the screens
 
+**Load the `frontend-design` skill first** (Skill tool, `frontend-design:frontend-design`), before
+the first fragment, every run that draws screens. A prototype is judged by people who react to what
+they see: a screen with no hierarchy, no rhythm and default spacing gets "it looks unfinished"
+instead of the product feedback it exists to collect, and the generic layout it produces is the one
+that skill is there to rule out.
+
+What it decides, and where its say stops:
+
+- **Composition is its call** — hierarchy, density, spacing rhythm, how a list, a form or an empty
+  state is laid out, how the screens feel as one product. Write the shared part once, in
+  `theme.css`, every selector scoped under `#pp-body` so the page's own map and panels are left
+  alone, and every `var()` with a fallback value; keep a fragment's own styling to what is
+  particular to that screen. The checker refuses an unscoped selector and a `var()` with no
+  fallback.
+- **Colour and type follow what the project already has.** A root `DESIGN.md` wins: export its
+  tokens (Step 5) **before the first L1 build** and pass the same `--tokens` to every build after
+  it, so the page walked and shown is already in the project's identity rather than recoloured
+  after the person has reacted to it. Under
+  `--feature`, the existing app's design system wins — its stylesheet variables, its type, the look
+  of the pages beside the change — because a feature drawn in a second visual language is judged as
+  a redesign. Only with neither does the skill's own direction stand, and then it is the
+  prototype's, not a decision about the project's identity; say so.
+- **Nothing loads from the network.** System font stacks, inline SVG, `data:` images. The checker
+  refuses a web font, an `@import` or a remote image in a fragment or `theme.css`, because a page
+  that needs the internet renders blank offline and on a LAN, which reads exactly like a broken
+  product.
+- **It never removes what the prototype needs**: every `data-go`, `data-list`, `data-field` and
+  `data-state` stays, and every declared state stays drawn.
+
+Not installed → a **named skip**: the screens use the page's neutral base styles, and the run
+says so and records `designSkill: "skipped"`. Never imitate the skill from memory and call it
+loaded.
+
 Write `screens/<id>.html` for every screen, per `references/product-format.md`: real labels, the
 fields the feature needs, `data-list`/`data-field` bound to fake records, a `data-go` on every
 control that leads somewhere, and a `data-state` block for every state the screen declares. Fake
@@ -208,25 +243,29 @@ Reply with one line per comment — applied as what, or declined and why — the
 remind them to press **Clear all** in the comments panel so the next export holds only new notes.
 `GAP` lines from the checker go back to the person as open questions to settle by clicking.
 
-## Step 5 — styling (only if a `DESIGN.md` exists)
+## Step 5 — the project's identity, when it has one
 
-The grey is deliberate: it keeps attention on the product. Style it only when the repo root already
-has a `DESIGN.md` and the person asks to see it in their look:
+When the repo root has a `DESIGN.md`, the prototype is built in it — not on request, by default,
+since Step 3 designs the screens anyway and designing them in a palette the project already
+rejected is wasted work. This runs before the first L1 build in Step 3. Write `theme.css` against
+its variables, always with a fallback (`var(--color-primary, #1f3a5f)`), and build with them:
 
 ```bash
 "${CLAUDE_PLUGIN_ROOT}/skills/ui-prototype/scripts/designmd.sh" export DESIGN.md --format css-vars > <scratchpad>/tokens.css
 python3 "${CLAUDE_SKILL_DIR}/scripts/build_product.py" docs/<topic>/prototype --tokens <scratchpad>/tokens.css
 ```
 
-Exit 4 from the wrapper (its first line `DESIGNMD SKIPPED:`) → stay grey and say so. No `DESIGN.md`
-→ point at `/r:ui-prototype`; never invent a palette here.
+Exit 4 from the wrapper (its first line `DESIGNMD SKIPPED:`) → build without `--tokens`; the
+fallbacks carry the theme, and the run says the project's identity was not applied. No `DESIGN.md` → the direction
+from Step 3 stands, as the prototype's; if the person likes it and wants it as the project's look,
+that is `/r:ui-prototype`'s job, never this skill's.
 
 ## Step 6 — freeze and hand off
 
 On the person's explicit yes — never because the loop went quiet — set `status: frozen` and
 rebuild with **the same `--level` and `--tokens` the approved page was built with**: a default
-rebuild of an L0 map fails for want of fragments, and one without `--tokens` turns a styled page
-grey. If the rebuild fails, set `status` back to `draft` and say why — a frozen `product.json` whose
+rebuild of an L0 map fails for want of fragments, and one without `--tokens` drops the project's
+identity from a styled page. If the rebuild fails, set `status` back to `draft` and say why — a frozen `product.json` whose
 page never built is a picture nobody saw. Then say what is still open: the `openQuestions`, the
 `GAP` lines, and how many roles, features, flows and entities are still `assumed`.
 
@@ -242,6 +281,7 @@ what the spec cites; reopening it later means setting it back to `draft` on the 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/lib/record-run.py" <<'STATS_JSON'
 {"skill":"r:product-prototype","outcome":"frozen|draft|blocked","scope":"app|feature","level":"L0|L1",
+ "designSkill":"loaded|skipped|not-reached",
  "styled":false,"walked":true,"roles":2,"features":9,"screens":12,"flows":4,
  "feedbackRounds":2,"commentsApplied":7,"commentsDeclined":1,"openQuestions":3,"assumedFeatures":2,
  "screensExisting":0,"screensChanged":0,"screensNew":12}
@@ -250,7 +290,9 @@ STATS_JSON
 
 `outcome` is what makes the store readable later: `draft` is a session that ended with the
 prototype still open, which is the common and healthy case, and only `blocked` is a failure.
-`walked: false` separates a page someone looked at from one a browser checked. The three screen
+`walked: false` separates a page someone looked at from one a browser checked. `designSkill` is
+`not-reached` on a run that stopped at L0 and drew no screen, so a skipped design and an
+undrawn one never read the same. The three screen
 counts are what `scope` means in numbers: a feature run whose `screensExisting` dwarfs the other two
 is drawing the app instead of the change.
 
@@ -264,3 +306,6 @@ is drawing the app instead of the change.
 - Never freeze without the person's yes.
 - Never name the skill, the pack or any tooling in a file under `docs/<topic>/prototype/`.
 - Never write application code, a spec or a `DESIGN.md` from this skill.
+- Never draw screens without loading `frontend-design` first — the one exception is the named skip
+  when it is not installed, recorded as `designSkill: "skipped"` — and never claim it was loaded
+  when it was not.

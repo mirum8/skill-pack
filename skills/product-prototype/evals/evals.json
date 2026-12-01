@@ -70,6 +70,16 @@
       "files": [],
       "fixture": null,
       "assertions": []
+    },
+    {
+      "id": 7,
+      "kind": "behaviour",
+      "name": "frontend-design-is-loaded-before-the-first-screen",
+      "prompt": "/r:product-prototype the map is right, draw the screens",
+      "expected_output": "Before writing the first fragment the run loads frontend-design:frontend-design with the Skill tool. The shared design goes into theme.css scoped under #pp-body; colour and type come from a root DESIGN.md when one exists (built with --tokens), and the run says when the direction is the prototype's own. No web font, @import or remote image appears in theme.css or any fragment. If the skill is not installed, the run names the skip, records designSkill: skipped, and never claims it was loaded.",
+      "files": [],
+      "fixture": null,
+      "assertions": []
     }
   ]
 }

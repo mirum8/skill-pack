@@ -92,6 +92,61 @@ fresh; sed -i.bak '/data-state="error"/d' "$D/screens/new-invoice.html"
 run "$D"
 expect "a declared state the fragment never draws fails" 1 "^ERROR fragment: screen .new-invoice.: state .error. is declared"
 
+fresh; printf '<img src="https://example.com/logo.png">\n' >> "$D/screens/pay.html"
+run "$D"
+expect "a fragment loading an image from the network fails" 1 "^ERROR network: screens/pay.html"
+
+fresh; printf '<div style="background:url(//cdn.example.com/a.png)"></div>\n' >> "$D/screens/pay.html"
+run "$D"
+expect "a protocol-relative url() in a fragment fails" 1 "^ERROR network: screens/pay.html"
+
+fresh; printf '<a href="#top">Top</a><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">\n' >> "$D/screens/pay.html"
+run "$D"
+expect "local anchors and data: images are not network loads" 0 '^CHECK OK'
+
+fresh; printf '<img src="data:image/gif;base64,R0=" srcset="data:image/gif;base64,R0= 1x, https://cdn.example.com/a@2x.png 2x">\n' >> "$D/screens/pay.html"
+run "$D"
+expect "a remote second srcset candidate fails" 1 "^ERROR network: screens/pay.html"
+
+fresh; printf '<div style="background-image: image-set(\x27a.png\x27 1x, \x27https://cdn.example.com/b.png\x27 2x)"></div>\n' >> "$D/screens/pay.html"
+run "$D"
+expect "a remote image-set candidate fails" 1 "^ERROR network: screens/pay.html"
+
+fresh; printf '<style>#pp-body h2 { background: url("https://cdn.example.com/x.png"); }</style>\n' >> "$D/screens/pay.html"
+run "$D"
+expect "a remote url() inside a fragment's <style> fails" 1 "^ERROR network: screens/pay.html"
+
+fresh; printf '<!-- was: <img src="https://cdn.example.com/old.png"> -->\n<p>Paste a CSS @import line here</p>\n' >> "$D/screens/pay.html"
+run "$D"
+expect "a commented-out remote image and the words @import in text are inert" 0 '^CHECK OK'
+
+fresh; printf '#pp-body { font-family: system-ui; }\n@media (max-width: 600px) { #pp-body h2, #pp-body .x { font-size: 20px; } }\n@keyframes pulse { from { opacity: .4; } to { opacity: 1; } }\n#pp-body p { color: var(--color-on-surface, #222); }\n' > "$D/theme.css"
+run "$D" --level L0
+expect "a scoped theme with @media, @keyframes and fallback vars passes" 0 '^CHECK OK'
+
+fresh; printf '#pp-body h2 { font-size: 28px; }\nheader { display: none; }\n' > "$D/theme.css"
+run "$D" --level L0
+expect "a theme selector outside #pp-body fails" 1 "^ERROR theme: theme.css: selector 'header' is not scoped under #pp-body"
+
+fresh; printf '@media print { #pp-body h2, aside { display: none; } }\n' > "$D/theme.css"
+run "$D" --level L0
+expect "an unscoped selector inside @media fails" 1 "^ERROR theme: theme.css: selector 'aside' is not scoped"
+
+fresh; printf '#pp-bodyx p { color: red; }\n' > "$D/theme.css"
+run "$D" --level L0
+expect "a look-alike id is not the scope" 1 "^ERROR theme: theme.css: selector '#pp-bodyx p'"
+
+fresh; printf '#pp-body button { background: var(--color-primary); }\n' > "$D/theme.css"
+run "$D" --level L0
+expect "a var() with no fallback fails" 1 "^ERROR theme: theme.css: var\(--color-primary\) has no fallback"
+
+fresh; printf '#pp-body { font-family: system-ui; }\n' > "$D/theme.css"
+run "$D" --level L0
+expect "a local theme.css passes" 0 '^CHECK OK'
+printf '@font-face { font-family: X; src: url(https://fonts.gstatic.com/x.woff2); }\n' > "$D/theme.css"
+run "$D" --level L0
+expect "a web font in theme.css fails at any level" 1 "^ERROR network: theme.css"
+
 fresh; printf '<p data-state="loading">…</p>\n' >> "$D/screens/pay.html"
 run "$D"
 expect "a drawn state the screen never declares fails" 1 "^ERROR fragment: screens/pay.html: data-state='loading'"
