@@ -230,6 +230,19 @@ byte-identical.
 Work backwards from the v1 line: what is the smallest run of leaves that delivers a usable
 end-to-end result? Then order by dependency.
 
+**Shape the graph for width, then stop.** Build first what every later leaf genuinely needs — the
+first schema, the shared contracts — then cut the rest along stories and file areas, so that leaves
+which do not use each other's code do not depend on each other: each is then a separate session
+that can run beside the others. A chain is right when every link is a real edge — the later leaf
+calls, migrates or tests code the earlier one writes. A chain that exists only because two
+independent stories were cut one after the other is the defect to fix.
+
+Width is never bought with quality. Never split a cohesive change into two leaves that would have
+to agree on details `tech-design.md` does not fix, never shrink a leaf below five items to fill a
+wave, never drop a true edge, and never leave a file out of `Files:`. Where independence is in
+doubt, the rules in *The graph* still win and the edge is written: a narrow plan that is correct
+beats a wide one that merges wrong.
+
 Prefer **vertical slices** that leave the project working and verifiable over horizontal layers
 that don't run on their own. "Add the users table, the repository, the service and the endpoint,
 with a test that hits it" is a leaf. "Add all the entities" is not.
@@ -530,7 +543,9 @@ wandering into prose style:
 1. **Coverage** — does every story in the documents reach a leaf, and does the v1 line actually ship
    something usable?
 2. **The graph** — is any leaf buildable only after something numbered later? Does any edge claim a
-   dependency that isn't real, forcing work to be serial that needn't be?
+   dependency that isn't real, forcing work to be serial that needn't be? Is any chain serial only
+   because of how it was cut, with independent stories threaded one after another? And the
+   reverse: was anything split, or an edge dropped, only to widen a wave?
 3. **The contracts** — do the milestone `Design` sections contradict each other, the documents, or
    the existing code? Is any schema, endpoint or signature wrong for what it has to do?
 4. **Self-containment** — pick leaves at random: could an implementer build one from *its own block

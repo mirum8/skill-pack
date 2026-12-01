@@ -311,6 +311,18 @@ flowchart TD
   *Enforced by:* —
   *Tested by:* —
 
+- **SB-spec-design-145** — The graph is **shaped for width, then stops**: what every later leaf
+  needs (first schema, shared contracts) comes first, and the rest is cut along stories and file
+  areas so leaves that do not use each other's code do not depend on each other. A chain is right
+  only when every link is a real edge; a chain that exists only because independent stories were
+  cut one after another is a defect. Width is never bought with quality — no cohesive change split
+  into leaves that must agree on details `tech-design.md` does not fix, no leaf shrunk below five
+  items to fill a wave, no true edge dropped, no file left out of `Files:` — and where independence
+  is in doubt the edge is written.
+  *States it:* `skills/spec-design/SKILL.md`
+  *Enforced by:* —
+  *Tested by:* —
+
 - **SB-spec-design-031** — Leaves are **vertical slices** that leave the project working and
   verifiable, never horizontal layers that don't run on their own. "Add the users table, the
   repository, the service and the endpoint, with a test that hits it" is a leaf; "add all the
@@ -666,7 +678,8 @@ flowchart TD
 
 - **SB-spec-design-069** — The rubric is **five fixed questions**: coverage (does every story reach
   a leaf, does the v1 line ship something usable), the graph (a leaf buildable only after something
-  numbered later; an edge claiming a dependency that isn't real), the contracts (sections that
+  numbered later; an edge claiming a dependency that isn't real; a chain serial only because of how
+  it was cut; and the reverse, a split or a dropped edge made only to widen a wave), the contracts (sections that
   contradict each other, the documents or the code; a schema, endpoint or signature wrong for its
   job), self-containment (could an implementer build a randomly picked leaf from its own block
   alone), and buildability and size. A fixed list makes two runs comparable and stops the review
@@ -1194,7 +1207,7 @@ flowchart TD
 ## Prose-only behaviours
 
 Held up by wording alone — no *Enforced by:* and no *Tested by:* — so nothing fails if one quietly
-stops being true. **80 of 144 entries**, and they cluster: the three steps where a person is in the
+stops being true. **81 of 145 entries**, and they cluster: the three steps where a person is in the
 loop (the Codex challenge, the gate, the hand-off) are prose-only end to end.
 
 - **Invocation and flags** — 003, 004, 005, 006, 007, 008, 009. Nothing reads the flags but the
@@ -1204,7 +1217,7 @@ loop (the Codex challenge, the gate, the hand-off) are prose-only end to end.
 - **Step 1.5, the rewrite** — 019, 020, 023, 025, 026, 027, 028, 029, 138. The *freeze* half is enforced
   (022, 024, 079–081); what is not is the draft staying in a scratch directory, the shape
   classification, and every inferred field being named as inferred.
-- **Step 2, sizing and grouping** — 030, 031, 033, 034.
+- **Step 2, sizing and grouping** — 030, 031, 033, 034, 145.
 - **Step 3, what a contract is** — 040, 041, 043, 044, 045, 130. `check_todo.py` never reads the
   contracts file's *content*, so a `file:LINE` reference, a reuse map or a page of pseudocode inside
   `tech-design.md` passes every check in the pack.
